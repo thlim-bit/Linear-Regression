@@ -1,0 +1,2383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RegressQuest: Linear Regression & Correlation Detective</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Tone.js for procedural sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top right, #0f172a, #1e1b4b, #090d16);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Custom 3D-feel Game Buttons */
+        .btn-game {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
+        }
+        .btn-game:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45);
+        }
+        .btn-game:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+        }
+        .btn-game:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        /* Excel Table Styling matching the user's reference image */
+        .excel-grid {
+            border-collapse: collapse;
+            background-color: #ffffff;
+            color: #111827;
+            font-family: 'Calibri', 'Arial', sans-serif;
+            font-size: 0.85rem;
+        }
+        .excel-grid th, .excel-grid td {
+            border: 1px solid #d1d5db;
+            padding: 4px 10px;
+        }
+        .excel-header-col {
+            background-color: #f3f4f6;
+            color: #4b5563;
+            font-weight: 600;
+            text-align: center;
+            width: 32px;
+        }
+        .excel-header-row {
+            background-color: #f3f4f6;
+            color: #4b5563;
+            font-weight: 600;
+            text-align: center;
+        }
+        .excel-active-cell {
+            border: 2px solid #16a34a !important;
+        }
+        .excel-top-border {
+            border-top: 2px solid #000000 !important;
+        }
+        .excel-bottom-border {
+            border-bottom: 2px solid #000000 !important;
+        }
+        .excel-double-bottom {
+            border-bottom: 3px double #000000 !important;
+        }
+        /* Animations */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(56, 189, 248, 0.3); }
+            50% { box-shadow: 0 0 25px rgba(56, 189, 248, 0.6); }
+        }
+        .glow-card {
+            animation: pulseGlow 4s infinite ease-in-out;
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        canvas {
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between">
+
+    <!-- Top Navigation & HUD -->
+    <header class="w-full bg-slate-900/80 backdrop-blur-md border-b border-slate-700/60 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg sm:text-xl tracking-tight bg-gradient-to-r from-cyan-300 via-sky-300 to-indigo-300 bg-clip-text text-transparent">
+                        RegressQuest
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">Linear Regression & Correlation Mission</p>
+                </div>
+            </div>
+
+            <!-- HUD Stats -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5 flex items-center gap-2">
+                    <span class="text-xs text-slate-400 uppercase font-semibold">Stage</span>
+                    <span id="hud-stage" class="font-bold text-cyan-400 mono text-sm sm:text-base">1 / 8</span>
+                </div>
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5 flex items-center gap-2">
+                    <span class="text-xs text-slate-400 uppercase font-semibold">Streak</span>
+                    <span id="hud-streak" class="font-bold text-amber-400 mono text-sm sm:text-base">0🔥</span>
+                </div>
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5 flex items-center gap-2">
+                    <span class="text-xs text-slate-400 uppercase font-semibold">Score</span>
+                    <span id="hud-score" class="font-bold text-emerald-400 mono text-sm sm:text-base">0</span>
+                </div>
+                <button id="btn-sound" title="Toggle Sound" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
+                    <span id="sound-icon">🔊</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-1.5 bg-slate-800">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-emerald-400 transition-all duration-500" style="width: 12.5%"></div>
+        </div>
+    </header>
+
+    <!-- Main Game Container -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 sm:py-8 flex flex-col items-center justify-center">
+        
+        <!-- Intro Screen -->
+        <div id="screen-intro" class="w-full max-w-3xl bg-slate-900/90 border border-slate-700/80 rounded-3xl p-6 sm:p-10 shadow-2xl glow-card animate-pop text-center">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold uppercase tracking-wider mb-4">
+                Interactive Statistics Lab
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-white mb-4">
+                Master Linear Regression & Correlation
+            </h2>
+            <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto mb-8 leading-relaxed">
+                Step into the role of a Lead Data Analyst! Complete <span class="text-cyan-400 font-semibold">8 interactive stages</span> covering scatter diagrams, visual relationship judging, variables, predictions, slope & intercept meanings, <i>r</i>, <i>r</i>², and decoding real Excel Regression outputs.
+            </p>
+
+            <!-- 8 Syllabus Badges -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-left mb-8">
+                <div class="bg-slate-800/70 border border-slate-700/70 rounded-xl p-3">
+                    <span class="text-cyan-400 font-bold text-xs block mb-0.5">(a) Scatter Plot</span>
+                    <span class="text-slate-300 text-xs">3 scatter plot sets</span>
+                </div>
+                <div class="bg-slate-800/70 border border-slate-700/70 rounded-xl p-3">
+                    <span class="text-cyan-400 font-bold text-xs block mb-0.5">(b) Visual Trend</span>
+                    <span class="text-slate-300 text-xs">3 visual plot sets</span>
+                </div>
+                <div class="bg-slate-800/70 border border-slate-700/70 rounded-xl p-3">
+                    <span class="text-cyan-400 font-bold text-xs block mb-0.5">(c) <i>X</i> & <i>Y</i> Variables</span>
+                    <span class="text-slate-300 text-xs">3 variable scenarios</span>
+                </div>
+                <div class="bg-slate-800/70 border border-slate-700/70 rounded-xl p-3">
+                    <span class="text-cyan-400 font-bold text-xs block mb-0.5">(d) Prediction</span>
+                    <span class="text-slate-300 text-xs">3 equation predictions</span>
+                </div>
+                <div class="bg-slate-800/70 border border-slate-700/70 rounded-xl p-3">
+                    <span class="text-indigo-400 font-bold text-xs block mb-0.5">(e) Slope & Intercept</span>
+                    <span class="text-slate-300 text-xs">3 interpretation sets</span>
+                </div>
+                <div class="bg-slate-800/70 border border-slate-700/70 rounded-xl p-3">
+                    <span class="text-indigo-400 font-bold text-xs block mb-0.5">(f) Correlation (<i>r</i>)</span>
+                    <span class="text-slate-300 text-xs">3 correlation cases</span>
+                </div>
+                <div class="bg-slate-800/70 border border-slate-700/70 rounded-xl p-3">
+                    <span class="text-indigo-400 font-bold text-xs block mb-0.5">(g) Determ. (<i>r</i>²)</span>
+                    <span class="text-slate-300 text-xs">3 determination cases</span>
+                </div>
+                <div class="bg-slate-800/70 border border-slate-700/70 rounded-xl p-3">
+                    <span class="text-emerald-400 font-bold text-xs block mb-0.5">(h) Excel Output</span>
+                    <span class="text-slate-300 text-xs">3 Excel output tables</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <button onclick="startGame()" class="btn-game w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-lg tracking-wide">
+                    Start Mission 🚀
+                </button>
+                <button onclick="openStageSelector()" class="btn-game w-full sm:w-auto px-6 py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold text-base">
+                    Jump to Topic 📋
+                </button>
+            </div>
+        </div>
+
+        <!-- Stage Selector Modal -->
+        <div id="modal-stages" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full p-6 shadow-2xl animate-pop">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-white">Select a Mission Stage</h3>
+                    <button onclick="closeStageSelector()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
+                </div>
+                <div id="stage-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[65vh] overflow-y-auto pr-1">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Stage Container -->
+        <div id="screen-game" class="hidden w-full max-w-4xl bg-slate-900/90 border border-slate-700/80 rounded-3xl p-5 sm:p-8 shadow-2xl animate-pop">
+            <!-- Stage Header -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-800">
+                <div>
+                    <span id="stage-badge" class="inline-block px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-bold uppercase tracking-wider mb-1">
+                        Topic (a)
+                    </span>
+                    <h2 id="stage-title" class="text-xl sm:text-2xl font-extrabold text-white">
+                        Stage Title
+                    </h2>
+                </div>
+                <button onclick="openStageSelector()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300">
+                    All Stages ☰
+                </button>
+            </div>
+
+            <!-- Dynamic Stage Content Area -->
+            <div id="stage-content" class="space-y-6">
+                <!-- Injected dynamically per stage -->
+            </div>
+
+            <!-- Feedback Banner (Replaces alert()) -->
+            <div id="feedback-box" class="hidden mt-6 p-4 rounded-2xl border transition-all animate-pop">
+                <div class="flex items-start gap-3">
+                    <div id="feedback-icon" class="text-2xl mt-0.5">✅</div>
+                    <div class="flex-1">
+                        <h4 id="feedback-title" class="font-bold text-base">Correct!</h4>
+                        <p id="feedback-text" class="text-sm mt-1 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Navigation Controls (Outside Canvas) -->
+            <div class="mt-6 pt-5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <span id="nav-status-note" class="text-xs text-slate-400">Click "Submit and Check" to mark your answer, then click "Next" to continue.</span>
+                <button id="btn-next-question" onclick="proceedAfterFeedback()" class="hidden btn-game px-7 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-white font-bold text-sm">
+                    Next →
+                </button>
+            </div>
+        </div>
+
+        <!-- Victory / Summary Screen -->
+        <div id="screen-victory" class="hidden w-full max-w-2xl bg-slate-900/90 border border-emerald-500/40 rounded-3xl p-8 text-center shadow-2xl glow-card animate-pop">
+            <div class="text-5xl mb-4">🏆</div>
+            <h2 class="text-3xl font-extrabold text-white mb-2">Mission Accomplished!</h2>
+            <p class="text-slate-300 mb-6">You have completed all 8 Linear Regression & Correlation challenges.</p>
+            
+            <div class="grid grid-cols-2 gap-4 max-w-md mx-auto mb-8">
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4">
+                    <span class="text-xs text-slate-400 uppercase font-semibold block">Final Score</span>
+                    <span id="final-score" class="text-3xl font-extrabold text-emerald-400 mono">0</span>
+                </div>
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4">
+                    <span class="text-xs text-slate-400 uppercase font-semibold block">Wrong Answers</span>
+                    <span id="final-wrong" class="text-3xl font-extrabold text-rose-400 mono">0</span>
+                </div>
+            </div>
+            <div class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-4 max-w-md mx-auto mb-8 text-sm text-slate-300">
+                <div class="flex justify-between py-1">
+                    <span>Correct Questions:</span>
+                    <span id="final-correct" class="font-bold text-emerald-400 mono">0 / 24</span>
+                </div>
+                <div class="flex justify-between py-1">
+                    <span>Stages Mastered:</span>
+                    <span id="final-mastered" class="font-bold text-cyan-400 mono">0 / 8</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <button onclick="restartGame()" class="btn-game px-8 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white font-bold">
+                    Play Again 🔄
+                </button>
+                <button onclick="openStageSelector()" class="btn-game px-6 py-3.5 rounded-2xl bg-slate-800 border border-slate-600 text-slate-200 font-semibold">
+                    Review Stages 📋
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full text-center py-4 text-xs text-slate-500 border-t border-slate-800/60">
+        RegressQuest • Interactive Statistics Learning Lab
+    </footer>
+
+    <script>
+        /**
+         * ============================================================================
+         * SOUND ENGINE (Tone.js procedural synthesis - zero external audio files)
+         * ============================================================================
+         */
+        let soundEnabled = true;
+        let synth = null;
+
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.01, decay: 0.15, sustain: 0.1, release: 0.3 }
+                }).toDestination();
+                synth.volume.value = -8;
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (Tone.context.state !== 'running') Tone.start();
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "32n", now);
+                } else if (type === 'plot') {
+                    synth.triggerAttackRelease("E5", "16n", now);
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
+                    synth.triggerAttackRelease("C6", "8n", now + 0.12);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease(["E3", "Bb2"], "8n", now);
+                } else if (type === 'victory') {
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.2);
+                    synth.triggerAttackRelease("C6", "4n", now + 0.3);
+                }
+            } catch (e) {
+                // Ignore audio context autoplay blocks gracefully
+            }
+        }
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+        });
+
+        /**
+         * ============================================================================
+         * GAME STATE & STAGE DEFINITIONS (Covers topics a through h)
+         * ============================================================================
+         */
+        const gameState = {
+            currentStage: 0,
+            score: 0,
+            streak: 0,
+            wrongCount: 0,
+            correctCount: 0,
+            completed: new Array(8).fill(false),
+            subQuestionIndex: new Array(8).fill(0),
+            stageResults: Array.from({ length: 8 }, () => []),
+            // Stage (a) state
+            plottedPoints: [],
+            pendingVisualChoice: null,
+            pendingCorrChoice: null,
+            pendingDetChoice: null,
+            questionGraded: false,
+            pendingNextAction: null,
+            // Stage (h) excel solved flag for current question
+            excelQuestionDone: false,
+            // Randomized attempt questions per stage (3 questions each)
+            randomizedQuestions: Array.from({ length: 8 }, () => [])
+        };
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function randFloat(min, max, decimals = 2) {
+            const factor = Math.pow(10, decimals);
+            return Math.round((Math.random() * (max - min) + min) * factor) / factor;
+        }
+
+        function randNonZeroInt(min, max) {
+            let val = 0;
+            while (val === 0) {
+                val = randInt(min, max);
+            }
+            return val;
+        }
+
+        function randUniqueInts(count, min, max) {
+            const pool = [];
+            for (let v = min; v <= max; v++) {
+                pool.push(v);
+            }
+            return shuffleArray(pool).slice(0, count);
+        }
+
+        function shuffleArray(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function generateAttemptQuestions() {
+            const baseTemplatesA = [
+                {
+                    labelPrefix: "Study Hours (X) vs. Exam Score (Y)",
+                    xLabel: "Study Hours (X)",
+                    yLabel: "Exam Score (Y)",
+                    xUnit: "hrs",
+                    yUnit: "%",
+                    xMin: 0, xMax: 12, xStep: 2,
+                    yMin: 40, yMax: 100, yStep: 10,
+                    slopeDir: 1
+                },
+                {
+                    labelPrefix: "Ad Spend ($000, X) vs. Weekly Sales ($000, Y)",
+                    xLabel: "Ad Spend ($000, X)",
+                    yLabel: "Sales ($000, Y)",
+                    xUnit: "k",
+                    yUnit: "k",
+                    xMin: 0, xMax: 12, xStep: 2,
+                    yMin: 10, yMax: 70, yStep: 10,
+                    slopeDir: 1
+                },
+                {
+                    labelPrefix: "Machine Temp (°C, X) vs. Defect Rate (%, Y)",
+                    xLabel: "Temp (°C, X)",
+                    yLabel: "Defect Rate (%, Y)",
+                    xUnit: "°C",
+                    yUnit: "%",
+                    xMin: 0, xMax: 12, xStep: 2,
+                    yMin: 0, yMax: 60, yStep: 10,
+                    slopeDir: -1
+                }
+            ];
+
+            gameState.randomizedQuestions[0] = shuffleArray(baseTemplatesA).map((tpl, idx) => {
+                const xCandidates = randUniqueInts(5, 1, 5).map(n => n * 2).sort((a, b) => a - b);
+                const yMid = tpl.yMin + Math.round(((tpl.yMax - tpl.yMin) / tpl.yStep) / 2) * tpl.yStep;
+                const slopeDir = idx === 2 ? -1 : (Math.random() < 0.5 ? 1 : -1);
+                const points = xCandidates.map(x => {
+                    const deltaSteps = slopeDir * ((x - 6) / 2) + randInt(-1, 1);
+                    let y = yMid + deltaSteps * tpl.yStep;
+                    y = Math.max(tpl.yMin + tpl.yStep, Math.min(tpl.yMax - tpl.yStep, y));
+                    y = Math.round(y / tpl.yStep) * tpl.yStep;
+                    return { x, y };
+                });
+                const firstPt = points[0];
+                const lastPt = points[points.length - 1];
+                return {
+                    label: `Scenario ${idx + 1}: ${tpl.labelPrefix}`,
+                    xLabel: tpl.xLabel,
+                    yLabel: tpl.yLabel,
+                    xUnit: tpl.xUnit,
+                    yUnit: tpl.yUnit,
+                    xMin: tpl.xMin, xMax: tpl.xMax, xStep: tpl.xStep,
+                    yMin: tpl.yMin, yMax: tpl.yMax, yStep: tpl.yStep,
+                    trend: { x1: firstPt.x, y1: firstPt.y, x2: lastPt.x, y2: lastPt.y },
+                    points
+                };
+            });
+
+            const visualTypes = shuffleArray(['pos', 'neg', 'none']);
+            gameState.randomizedQuestions[1] = visualTypes.map((type, idx) => {
+                const spread = randInt(4, 11);
+                const startY = randInt(14, 24);
+                const topY = randInt(86, 96);
+                const slopeStep = randFloat(7.5, 11.5, 1);
+                const points = [];
+                const xOffsets = shuffleArray([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]).slice(0, randInt(13, 16)).sort((a, b) => a - b);
+                for (let i = 0; i < xOffsets.length; i++) {
+                    const x = Math.round((1 + xOffsets[i] * 0.5) * 10) / 10;
+                    let y;
+                    if (type === 'pos') {
+                        y = startY + (x - 1) * slopeStep + randInt(-spread, spread);
+                    } else if (type === 'neg') {
+                        y = topY - (x - 1) * slopeStep + randInt(-spread, spread);
+                    } else {
+                        y = randInt(12, 96);
+                    }
+                    y = Math.max(10, Math.min(98, Math.round(y)));
+                    points.push([x, y]);
+                }
+
+                if (type === 'pos') {
+                    return {
+                        question: `Scenario ${idx + 1}: Inspect the scatter plot below. How would you judge this relationship by eye?`,
+                        points,
+                        options: [
+                            "Strong Positive Linear Relationship",
+                            "Strong Negative Linear Relationship",
+                            "Non-Linear (Curvilinear) Relationship",
+                            "No Linear Correlation"
+                        ],
+                        correctIndex: 0,
+                        explanation: "As <i>X</i> increases from left to right, <i>Y</i> rises consistently along an upward linear band—a strong positive linear relationship."
+                    };
+                } else if (type === 'neg') {
+                    return {
+                        question: `Scenario ${idx + 1}: Inspect this scatter plot. Judge the relationship by eye:`,
+                        points,
+                        options: [
+                            "Weak Positive Linear Relationship",
+                            "Strong Negative Linear Relationship",
+                            "No Relationship (Zero Correlation)",
+                            "Positive Exponential Relationship"
+                        ],
+                        correctIndex: 1,
+                        explanation: "Points trend downward from top-left to bottom-right along a straight-line band—a strong negative linear relationship."
+                    };
+                } else {
+                    return {
+                        question: `Scenario ${idx + 1}: Inspect this scatter plot. Judge the relationship by eye:`,
+                        points,
+                        options: [
+                            "Moderate Positive Linear Relationship",
+                            "Strong Negative Linear Relationship",
+                            "No Relationship / Random Scatter (<i>r</i> ≈ 0)",
+                            "Perfect Linear Relationship"
+                        ],
+                        correctIndex: 2,
+                        explanation: "Points are dispersed randomly with no consistent upward or downward linear slope—indicating no linear correlation."
+                    };
+                }
+            });
+
+            const varPool = shuffleArray([
+                {
+                    context: "A retail bank models a customer's <strong>Credit Card Balance ($)</strong> using their approved <strong>Credit Limit ($000)</strong>.",
+                    options: [
+                        { label: "Credit Limit ($000)", value: "limit" },
+                        { label: "Credit Card Balance ($)", value: "balance" }
+                    ],
+                    xLabel: "Independent Variable (<i>X</i>)",
+                    yLabel: "Dependent Variable (<i>Y</i>)",
+                    correctX: "limit",
+                    correctY: "balance",
+                    explanation: "<strong>Credit Limit ($000)</strong> is the Independent Variable (<i>X</i>) and <strong>Credit Card Balance ($)</strong> is the Dependent Variable (<i>Y</i>)."
+                },
+                {
+                    context: "An e-commerce analyst predicts <strong>Monthly Website Sales ($000)</strong> from <strong>Daily Ad Budget ($)</strong>.",
+                    options: [
+                        { label: "Daily Ad Budget ($)", value: "budget" },
+                        { label: "Monthly Website Sales ($000)", value: "sales" }
+                    ],
+                    xLabel: "Independent Variable (<i>X</i>)",
+                    yLabel: "Dependent Variable (<i>Y</i>)",
+                    correctX: "budget",
+                    correctY: "sales",
+                    explanation: "<strong>Daily Ad Budget ($)</strong> is the Independent Variable (<i>X</i>) and <strong>Monthly Website Sales ($000)</strong> is the Dependent Variable (<i>Y</i>)."
+                },
+                {
+                    context: "A logistics team estimates <strong>Delivery Time (minutes)</strong> based on <strong>Distance Traveled (km)</strong>.",
+                    options: [
+                        { label: "Distance Traveled (km)", value: "distance" },
+                        { label: "Delivery Time (minutes)", value: "time" }
+                    ],
+                    xLabel: "Independent Variable (<i>X</i>)",
+                    yLabel: "Dependent Variable (<i>Y</i>)",
+                    correctX: "distance",
+                    correctY: "time",
+                    explanation: "<strong>Distance Traveled (km)</strong> is the Independent Variable (<i>X</i>) and <strong>Delivery Time (minutes)</strong> is the Dependent Variable (<i>Y</i>)."
+                },
+                {
+                    context: "A facility manager predicts <strong>Monthly Electricity Bill ($)</strong> from <strong>Average Cooling Hours</strong>.",
+                    options: [
+                        { label: "Average Cooling Hours", value: "hours" },
+                        { label: "Monthly Electricity Bill ($)", value: "bill" }
+                    ],
+                    xLabel: "Independent Variable (<i>X</i>)",
+                    yLabel: "Dependent Variable (<i>Y</i>)",
+                    correctX: "hours",
+                    correctY: "bill",
+                    explanation: "<strong>Average Cooling Hours</strong> is the Independent Variable (<i>X</i>) and <strong>Monthly Electricity Bill ($)</strong> is the Dependent Variable (<i>Y</i>)."
+                }
+            ]);
+            gameState.randomizedQuestions[2] = varPool.slice(0, 3).map(item => ({
+                ...item,
+                options: shuffleArray(item.options)
+            }));
+
+            const predContexts = shuffleArray([
+                { xDesc: "<i>x</i> = Credit Limit ($000)", yDesc: "<i>ŷ</i> = Predicted Credit Card Balance ($)", xUnitLabel: "Credit Limit of", xSuffix: ",000", prefix: "$", negSlope: false },
+                { xDesc: "<i>x</i> = Hours Spent Studying", yDesc: "<i>ŷ</i> = Predicted Exam Score", xUnitLabel: "study time of", xSuffix: " hours", prefix: "", negSlope: false },
+                { xDesc: "<i>x</i> = Delivery Delay (days)", yDesc: "<i>ŷ</i> = Predicted Satisfaction Score", xUnitLabel: "delay of", xSuffix: " days", prefix: "", negSlope: true }
+            ]);
+            gameState.randomizedQuestions[3] = predContexts.map(ctx => {
+                const a = randFloat(45.10, 680.90, 2);
+                const magB = randFloat(1.85, 34.75, 2);
+                const b = ctx.negSlope ? -magB : (Math.random() < 0.85 ? magB : -magB);
+                const xVal = randInt(3, 28);
+                const target = Math.round((a + b * xVal) * 100) / 100;
+                const signStr = b >= 0 ? `+ ${b.toFixed(2)}` : `− ${Math.abs(b).toFixed(2)}`;
+                return {
+                    equationText: `<i>ŷ</i> = ${a.toFixed(2)} ${signStr}<i>x</i>`,
+                    xDesc: ctx.xDesc,
+                    yDesc: ctx.yDesc,
+                    prompt: `Given ${ctx.xUnitLabel} <strong>${xVal}${ctx.xSuffix}</strong> (<span class='mono font-bold text-cyan-400'><i>x</i> = ${xVal}</span>), calculate predicted <span class='mono font-bold text-emerald-400 italic'>ŷ</span>:`,
+                    prefix: ctx.prefix,
+                    target,
+                    tolerance: 0.5,
+                    explanation: `<i>ŷ</i> = ${a.toFixed(2)} ${signStr}(${xVal}) = <strong>${ctx.prefix}${target.toFixed(2)}</strong>.`
+                };
+            });
+
+            const siTemplates = shuffleArray([
+                {
+                    xName: "Credit Limit ($000)",
+                    yName: "Credit Card Balance ($)",
+                    unitX: "1,000 ($1 unit) increase in Credit Limit",
+                    zeroX: "Credit Limit is $0 (<i>x</i> = 0)",
+                    unitY: "Credit Card Balance",
+                    prefixY: "$",
+                    negSlope: false
+                },
+                {
+                    xName: "Training Sessions",
+                    yName: "Monthly Sales ($)",
+                    unitX: "additional training session (1 unit increase in <i>x</i>)",
+                    zeroX: "0 training sessions are attended (<i>x</i> = 0)",
+                    unitY: "predicted monthly sales",
+                    prefixY: "$",
+                    negSlope: false
+                },
+                {
+                    xName: "Temp Excess (°C)",
+                    yName: "Focus Rating (pts)",
+                    unitX: "1-unit increase in <i>x</i>",
+                    zeroX: "<i>x</i> = 0",
+                    unitY: "predicted focus rating",
+                    prefixY: "",
+                    negSlope: true
+                }
+            ]);
+            gameState.randomizedQuestions[4] = siTemplates.map(t => {
+                const a = randFloat(65.25, 790.80, 2);
+                const magB = randFloat(3.15, 62.40, 2);
+                const b = t.negSlope ? -magB : (Math.random() < 0.8 ? magB : -magB);
+                const signStr = b >= 0 ? `+ ${b.toFixed(2)}` : `− ${Math.abs(b).toFixed(2)}`;
+                const dirWord = b >= 0 ? "increases" : "decreases";
+                const absB = Math.abs(b).toFixed(2);
+                return {
+                    eqText: `<i>ŷ</i> = ${a.toFixed(2)} ${signStr}<i>x</i>`,
+                    contextText: `<strong><i>x</i></strong> = ${t.xName}, <strong><i>y</i></strong> = ${t.yName}`,
+                    slopeQ: `1. How do we interpret the <span class='text-cyan-400'>Slope (<i>b</i> = ${b.toFixed(2)})</span> in this context?`,
+                    slopeOpts: shuffleArray([
+                        { val: "correct", text: `For every ${t.unitX}, ${t.unitY} ${dirWord} by ${t.prefixY}${absB} on average.` },
+                        { val: "wrong1", text: `For every 1-unit increase in <i>y</i>, <i>x</i> changes by ${t.prefixY}${absB}.` },
+                        { val: "wrong2", text: `When <i>x</i> = 0, the outcome equals ${t.prefixY}${absB}.` }
+                    ]),
+                    intQ: `2. How do we interpret the <span class='text-indigo-400'>Y-Intercept (<i>a</i> = ${a.toFixed(2)})</span> in this context?`,
+                    intOpts: shuffleArray([
+                        { val: "correct", text: `When ${t.zeroX}, the baseline predicted ${t.unitY} is ${t.prefixY}${a.toFixed(2)}.` },
+                        { val: "wrong1", text: `The outcome increases by ${t.prefixY}${a.toFixed(2)} for each unit rise in <i>x</i>.` },
+                        { val: "wrong2", text: `${a.toFixed(2)}% of variation in <i>y</i> is explained by <i>x</i>.` }
+                    ]),
+                    explanation: `Slope (<i>b</i> = ${b.toFixed(2)}) shows average change in <i>y</i> per 1-unit increase in <i>x</i>; intercept (<i>a</i> = ${a.toFixed(2)}) is predicted <i>y</i> at <i>x</i> = 0.`
+                };
+            });
+
+            const corrModes = shuffleArray(['pos', 'neg', 'weak']);
+            gameState.randomizedQuestions[5] = corrModes.map((mode, idx) => {
+                let rNum, desc, question, options, correctIndex, explanation;
+                if (mode === 'pos') {
+                    rNum = randFloat(0.6812, 0.9745, 4);
+                    const pctSample = (rNum * 100).toFixed(2);
+                    desc = `Scenario ${idx + 1}: Correlation between Predictor (<i>X</i>) and Outcome (<i>Y</i>)`;
+                    question = `Which statement best interprets <i>r</i> = ${rNum.toFixed(4)}?`;
+                    options = shuffleArray([
+                        { text: "There is a <strong>strong positive linear relationship</strong> between <i>X</i> and <i>Y</i>; as <i>X</i> increases, <i>Y</i> tends to increase.", isCorrect: true },
+                        { text: "There is a <strong>strong negative linear relationship</strong>; higher <i>X</i> causes lower <i>Y</i>.", isCorrect: false },
+                        { text: `${pctSample}% of the variation in <i>Y</i> is explained by <i>X</i>.`, isCorrect: false },
+                        { text: "There is virtually no linear relationship because <i>r</i> is not 1.00.", isCorrect: false }
+                    ]);
+                    correctIndex = options.findIndex(o => o.isCorrect);
+                    explanation = `<i>r</i> = +${rNum.toFixed(4)} is positive and close to +1, indicating a strong positive linear relationship.`;
+                } else if (mode === 'neg') {
+                    rNum = -randFloat(0.6815, 0.9780, 4);
+                    const unexpSample = (Math.abs(rNum) * 100).toFixed(2);
+                    desc = `Scenario ${idx + 1}: Correlation between Age/Delay (<i>X</i>) and Value/Score (<i>Y</i>)`;
+                    question = `Which statement best interprets <i>r</i> = ${rNum.toFixed(4)}?`;
+                    options = shuffleArray([
+                        { text: "There is a <strong>strong positive linear relationship</strong> between <i>X</i> and <i>Y</i>.", isCorrect: false },
+                        { text: "There is a <strong>strong negative linear relationship</strong>; higher <i>X</i> tends to pair with lower <i>Y</i>.", isCorrect: true },
+                        { text: `${unexpSample}% of outcome variation is unexplained.`, isCorrect: false },
+                        { text: "There is a weak negative relationship near zero.", isCorrect: false }
+                    ]);
+                    correctIndex = options.findIndex(o => o.isCorrect);
+                    explanation = `<i>r</i> = ${rNum.toFixed(4)} is negative and close to −1, indicating a strong negative linear relationship.`;
+                } else {
+                    rNum = randFloat(0.0145, 0.1950, 4);
+                    const weakPct = (rNum * 100).toFixed(2);
+                    desc = `Scenario ${idx + 1}: Correlation between Unrelated Metric (<i>X</i>) and Result (<i>Y</i>)`;
+                    question = `Which statement best interprets <i>r</i> = ${rNum.toFixed(4)}?`;
+                    options = shuffleArray([
+                        { text: "There is a <strong>very weak / virtually no linear relationship</strong> between <i>X</i> and <i>Y</i>.", isCorrect: true },
+                        { text: "There is a <strong>strong positive linear relationship</strong>.", isCorrect: false },
+                        { text: `${weakPct}% of <i>Y</i> is caused directly by <i>X</i>.`, isCorrect: false },
+                        { text: "There is a <strong>strong negative linear relationship</strong>.", isCorrect: false }
+                    ]);
+                    correctIndex = options.findIndex(o => o.isCorrect);
+                    explanation = `<i>r</i> = ${rNum.toFixed(4)} is close to 0, showing negligible or no linear correlation.`;
+                }
+                return {
+                    rVal: rNum < 0 ? `−${Math.abs(rNum).toFixed(4)}` : rNum.toFixed(4),
+                    markerPct: ((rNum + 1) / 2) * 100,
+                    desc,
+                    question,
+                    options: options.map(o => o.text),
+                    correctIndex,
+                    explanation
+                };
+            });
+
+            gameState.randomizedQuestions[6] = [0, 1, 2].map((idx) => {
+                const rBase = randFloat(0.38, 0.94, 2);
+                const signBase = Math.random() < 0.35 ? -1 : 1;
+                const r2Val = Math.round(rBase * rBase * 10000) / 10000;
+                const explainedPct = Math.round(r2Val * 10000) / 100;
+                const unexplainedPct = Math.round((100 - explainedPct) * 100) / 100;
+                const shuffledOpts = shuffleArray([
+                    {
+                        text: `<strong>${explainedPct.toFixed(2)}% of the total variation in <i>Y</i></strong> is explained by the linear relationship with <strong><i>X</i></strong>, leaving ${unexplainedPct.toFixed(2)}% unexplained.`,
+                        isCorrect: true
+                    },
+                    {
+                        text: `${explainedPct.toFixed(2)}% of all observations have a positive residual error.`,
+                        isCorrect: false
+                    },
+                    {
+                        text: `The gradient (<i>b</i>) equals ${r2Val.toFixed(4)} for each unit of <i>X</i>.`,
+                        isCorrect: false
+                    }
+                ]);
+                const correctIndex = shuffledOpts.findIndex(o => o.isCorrect);
+                const rSignedStr = signBase < 0 ? `−${rBase.toFixed(2)}` : rBase.toFixed(2);
+                return {
+                    r2Label: `<i>r</i>² = ${r2Val.toFixed(4)} (${explainedPct.toFixed(2)}%)`,
+                    subText: `Scenario ${idx + 1} • (${rSignedStr})² ≈ ${r2Val.toFixed(4)}`,
+                    explainedPct,
+                    unexplainedPct,
+                    question: `Select the accurate statistical interpretation of <i>r</i>² = ${r2Val.toFixed(4)}:`,
+                    options: shuffledOpts.map(o => o.text),
+                    correctIndex,
+                    explanation: `<i>r</i>² = ${r2Val.toFixed(4)} means ${explainedPct.toFixed(2)}% of variation in <i>Y</i> is explained by <i>X</i>, with ${unexplainedPct.toFixed(2)}% unexplained.`
+                };
+            });
+
+            const varNames = shuffleArray(["Credit Limit ($000)", "Marketing Spend ($000)", "Delivery Distance (km)", "Training Hours", "Ad Budget ($000)"]);
+            gameState.randomizedQuestions[7] = [0, 1, 2].map((idx) => {
+                const sign = idx === 1 ? -1 : (Math.random() < 0.75 ? 1 : -1);
+                const rAbs = randFloat(0.62, 0.96, 6);
+                const rActual = Math.round(sign * rAbs * 1e9) / 1e9;
+                const r2Actual = Math.round(rAbs * rAbs * 1e9) / 1e9;
+                const aActual = randFloat(12.5, 640.5, 6);
+                const bActual = Math.round(sign * randFloat(1.45, 38.75, 6) * 1e8) / 1e8;
+                const obsCount = randInt(10, 35);
+                const adjR2 = Math.max(0.01, Math.round((1 - ((1 - r2Actual) * (obsCount - 1)) / (obsCount - 2)) * 1e9) / 1e9);
+                const stdErr = randFloat(5.25, 190.50, 6);
+                const intSe = randFloat(10.5, 95.5, 6);
+                const slopeSe = randFloat(0.85, 9.5, 6);
+                const intT = Math.round((aActual / intSe) * 1e8) / 1e8;
+                const slopeT = Math.round((bActual / slopeSe) * 1e8) / 1e8;
+
+                return {
+                    title: `Excel Output ${idx + 1}: ${varNames[idx]}`,
+                    varName: varNames[idx],
+                    multipleR: rActual.toFixed(9),
+                    rSquare: r2Actual.toFixed(9),
+                    adjR2: adjR2.toFixed(9),
+                    stdErr: stdErr.toFixed(7),
+                    obs: String(obsCount),
+                    intCoeff: aActual.toFixed(7),
+                    intSe: intSe.toFixed(9),
+                    intT: intT.toFixed(8),
+                    intP: "0.00051240",
+                    slopeCoeff: bActual.toFixed(8),
+                    slopeSe: slopeSe.toFixed(9),
+                    slopeT: slopeT.toFixed(8),
+                    slopeP: "0.00842110",
+                    targets: { r: rActual, r2: r2Actual, a: aActual, b: bActual }
+                };
+            });
+        }
+
+        function getStageQuestions(stageIdx) {
+            if (!gameState.randomizedQuestions[stageIdx] || gameState.randomizedQuestions[stageIdx].length === 0) {
+                generateAttemptQuestions();
+            }
+            return gameState.randomizedQuestions[stageIdx];
+        }
+
+        const stagesMeta = [
+            {
+                id: 'a',
+                code: 'Topic (a)',
+                title: 'Scatter Diagram Builder',
+                shortDesc: 'Plot paired (<i>X</i>, <i>Y</i>) observations on a Cartesian coordinate grid.',
+                hint: 'Look at each row in the data table: find <i>X</i> on the horizontal axis, then move up to <i>Y</i> on the vertical axis and tap/click the grid intersection!'
+            },
+            {
+                id: 'b',
+                code: 'Topic (b)',
+                title: 'Type of Relationship (Judge by Eye)',
+                shortDesc: 'Visually inspect scatter plots to identify direction, linearity, and strength.',
+                hint: 'Observe the overall pattern from left to right: going uphill means Positive, going downhill means Negative, a curved arc means Non-Linear, and a random cloud means No Correlation.'
+            },
+            {
+                id: 'c',
+                code: 'Topic (c)',
+                title: 'Independent (<i>X</i>) & Dependent (<i>Y</i>) Variables',
+                shortDesc: 'Identify the predictor/explanatory variable and the response variable.',
+                hint: 'Ask yourself: Which variable drives or predicts the other? The variable you use to predict is Independent (<i>X</i>). The outcome being measured is Dependent (<i>Y</i>).'
+            },
+            {
+                id: 'd',
+                code: 'Topic (d)',
+                title: 'Regression Model Prediction',
+                shortDesc: 'Substitute values into the linear regression equation <i>ŷ</i> = <i>a</i> + <i>bx</i> to predict outcomes.',
+                hint: 'Multiply the slope <i>b</i> by the given <i>x</i> value first, then add the intercept <i>a</i> to find <i>ŷ</i>.'
+            },
+            {
+                id: 'e',
+                code: 'Topic (e)',
+                title: 'Interpreting Slope & Y-Intercept',
+                shortDesc: 'Translate gradient (<i>b</i>) and y-intercept (<i>a</i>) into real-world business context.',
+                hint: 'Slope (<i>b</i>) is the change in <i>Y</i> for every 1-unit increase in <i>X</i>. Y-intercept (<i>a</i>) is the predicted value of <i>Y</i> when <i>X</i> = 0.'
+            },
+            {
+                id: 'f',
+                code: 'Topic (f)',
+                title: 'Correlation Coefficient (<i>r</i>) & Interpretation',
+                shortDesc: 'Evaluate the strength and direction of linear correlation from <i>r</i>.',
+                hint: '<i>r</i> ranges from −1 to +1. Its sign shows direction (+ or −) and its magnitude shows how tightly points cluster around a straight line.'
+            },
+            {
+                id: 'g',
+                code: 'Topic (g)',
+                title: 'Coefficient of Determination (<i>r</i>²)',
+                shortDesc: 'Interpret the percentage of variation in <i>Y</i> explained by <i>X</i>.',
+                hint: 'Convert <i>r</i>² to a percentage. This tells you how much of the variation in <i>Y</i> is explained by the linear relationship with <i>X</i>.'
+            },
+            {
+                id: 'h',
+                code: 'Topic (h)',
+                title: 'Excel Regression Output Decoder',
+                shortDesc: 'Identify <i>r</i>, <i>r</i>², y-intercept (<i>a</i>), and gradient (<i>b</i>) from an Excel Summary Output.',
+                hint: 'In Excel Summary Output: "Multiple R" is <i>r</i>, "R Square" is <i>r</i>², the "Intercept" row under Coefficients is the y-intercept (<i>a</i>), and the predictor row under Coefficients is the slope/gradient (<i>b</i>).'
+            }
+        ];
+
+        const visualScenarios = [
+            {
+                question: "Inspect the scatter plot below. How would you judge this relationship by eye?",
+                points: [[1,18],[1.5,24],[2,28],[2.5,31],[3,39],[3.5,42],[4,48],[4.5,55],[5,59],[5.5,64],[6,71],[6.5,74],[7,82],[7.5,86],[8,92],[8.5,95]],
+                options: [
+                    "Strong Positive Linear Relationship",
+                    "Strong Negative Linear Relationship",
+                    "Non-Linear (Curvilinear) Relationship",
+                    "No Linear Correlation"
+                ],
+                correctIndex: 0,
+                explanation: "As <i>X</i> increases from left to right, <i>Y</i> increases consistently along a tight upward straight-line band—indicating a strong positive linear relationship."
+            },
+            {
+                question: "Inspect this scatter plot (e.g., Car Age vs. Resale Value). Judge the relationship by eye:",
+                points: [[1,90],[1.5,84],[2,79],[2.5,71],[3,68],[3.5,60],[4,55],[4.5,48],[5,44],[5.5,38],[6,31],[6.5,27],[7,20],[7.5,16],[8,12]],
+                options: [
+                    "Weak Positive Linear Relationship",
+                    "Strong Negative Linear Relationship",
+                    "No Relationship (Zero Correlation)",
+                    "Positive Exponential Relationship"
+                ],
+                correctIndex: 1,
+                explanation: "The points slope steeply downward from top-left to bottom-right closely clustered around a straight line—a strong negative linear relationship."
+            },
+            {
+                question: "Inspect this scatter plot (e.g., Shoe Size vs. Exam Score). Judge the relationship by eye:",
+                points: [[1,75],[1.5,30],[2,88],[2.5,45],[3,62],[3.5,91],[4,22],[4.5,55],[5,80],[5.5,35],[6,70],[6.5,40],[7,85],[7.5,28],[8,60]],
+                options: [
+                    "Moderate Positive Linear Relationship",
+                    "Strong Negative Linear Relationship",
+                    "No Relationship / Random Scatter (<i>r</i> ≈ 0)",
+                    "Perfect Linear Relationship"
+                ],
+                correctIndex: 2,
+                explanation: "The points are scattered randomly across the entire plot with no upward or downward trend—indicating no relationship between the variables."
+            }
+        ];
+
+        const variableScenarios = [
+            {
+                context: "A retail bank wants to predict a customer's <strong>Credit Card Balance ($)</strong> based on their approved <strong>Credit Limit ($000)</strong>.",
+                options: [
+                    { label: "Credit Limit ($000)", value: "limit" },
+                    { label: "Credit Card Balance ($)", value: "balance" }
+                ],
+                xLabel: "Independent Variable (<i>X</i>)",
+                yLabel: "Dependent Variable (<i>Y</i>)",
+                correctX: "limit",
+                correctY: "balance",
+                explanation: "<strong>Credit Limit ($000)</strong> is the Independent Variable (<i>X</i>) used as the predictor, while <strong>Credit Card Balance ($)</strong> is the Dependent Variable (<i>Y</i>) being predicted."
+            },
+            {
+                context: "An e-commerce analyst models <strong>Monthly Website Sales ($000)</strong> using <strong>Daily Ad Budget ($)</strong>.",
+                options: [
+                    { label: "Daily Ad Budget ($)", value: "budget" },
+                    { label: "Monthly Website Sales ($000)", value: "sales" }
+                ],
+                xLabel: "Independent Variable (<i>X</i>)",
+                yLabel: "Dependent Variable (<i>Y</i>)",
+                correctX: "budget",
+                correctY: "sales",
+                explanation: "<strong>Daily Ad Budget ($)</strong> is the Independent Variable (<i>X</i>) and <strong>Monthly Website Sales ($000)</strong> is the Dependent Variable (<i>Y</i>) responding to ad spend."
+            },
+            {
+                context: "A logistics manager studies how <strong>Delivery Time (minutes)</strong> depends on <strong>Distance Traveled (km)</strong>.",
+                options: [
+                    { label: "Distance Traveled (km)", value: "distance" },
+                    { label: "Delivery Time (minutes)", value: "time" }
+                ],
+                xLabel: "Independent Variable (<i>X</i>)",
+                yLabel: "Dependent Variable (<i>Y</i>)",
+                correctX: "distance",
+                correctY: "time",
+                explanation: "<strong>Distance Traveled (km)</strong> is the Independent Variable (<i>X</i>) and <strong>Delivery Time (minutes)</strong> is the Dependent Variable (<i>Y</i>)."
+            }
+        ];
+
+        const predictionScenarios = [
+            {
+                equationText: "<i>ŷ</i> = 475.73 + 17.41<i>x</i>",
+                xDesc: "<i>x</i> = Credit Limit ($000)",
+                yDesc: "<i>ŷ</i> = Predicted Credit Card Balance ($)",
+                prompt: "A customer has a Credit Limit of <strong>$15,000</strong> (<span class='mono font-bold text-cyan-400'><i>x</i> = 15</span>). Calculate the predicted Credit Card Balance (<span class='mono font-bold text-emerald-400 italic'>ŷ</span>):",
+                prefix: "$",
+                placeholder: "e.g. 736.88",
+                target: 736.88,
+                tolerance: 0.5,
+                explanation: "<i>ŷ</i> = 475.73 + 17.41(15) = 475.73 + 261.15 = <strong>$736.88</strong>."
+            },
+            {
+                equationText: "<i>ŷ</i> = 120.50 + 8.20<i>x</i>",
+                xDesc: "<i>x</i> = Hours Spent Studying",
+                yDesc: "<i>ŷ</i> = Predicted Project Score",
+                prompt: "A student studies for <strong>10 hours</strong> (<span class='mono font-bold text-cyan-400'><i>x</i> = 10</span>). Calculate the predicted project score (<span class='mono font-bold text-emerald-400 italic'>ŷ</span>):",
+                prefix: "",
+                placeholder: "e.g. 202.50",
+                target: 202.50,
+                tolerance: 0.5,
+                explanation: "<i>ŷ</i> = 120.50 + 8.20(10) = 120.50 + 82.00 = <strong>202.50</strong>."
+            },
+            {
+                equationText: "<i>ŷ</i> = 95.00 − 4.50<i>x</i>",
+                xDesc: "<i>x</i> = Delivery Delays (days)",
+                yDesc: "<i>ŷ</i> = Predicted Customer Satisfaction Score",
+                prompt: "An order experiences <strong>6 delay days</strong> (<span class='mono font-bold text-cyan-400'><i>x</i> = 6</span>). Calculate the predicted satisfaction score (<span class='mono font-bold text-emerald-400 italic'>ŷ</span>):",
+                prefix: "",
+                placeholder: "e.g. 68.00",
+                target: 68.00,
+                tolerance: 0.5,
+                explanation: "<i>ŷ</i> = 95.00 − 4.50(6) = 95.00 − 27.00 = <strong>68.00</strong>."
+            }
+        ];
+
+        const slopeInterceptScenarios = [
+            {
+                eqText: "<i>ŷ</i> = 475.73 + 17.41<i>x</i>",
+                contextText: "<strong><i>x</i></strong> = Credit Limit ($000), <strong><i>y</i></strong> = Credit Card Balance ($)",
+                slopeQ: "1. How do we interpret the <span class='text-cyan-400'>Slope (<i>b</i> = 17.41)</span> in this context?",
+                slopeOpts: [
+                    { val: "wrong1", text: "For every $1 increase in Credit Card Balance, the Credit Limit increases by $17.41." },
+                    { val: "correct", text: "For every $1,000 (1 unit) increase in Credit Limit, the predicted Credit Card Balance increases by $17.41 on average." },
+                    { val: "wrong2", text: "When the Credit Limit is $0, the Credit Card Balance is $17.41." }
+                ],
+                intQ: "2. How do we interpret the <span class='text-indigo-400'>Y-Intercept (<i>a</i> = 475.73)</span> in this context?",
+                intOpts: [
+                    { val: "correct", text: "When the Credit Limit is $0 (<i>x</i> = 0), the baseline predicted Credit Card Balance is $475.73." },
+                    { val: "wrong1", text: "Every customer's Credit Limit increases by $475.73 per year." },
+                    { val: "wrong2", text: "475.73% of the variation in Credit Card Balance is explained by the model." }
+                ],
+                explanation: "Slope (<i>b</i> = 17.41) means a +$1,000 limit raises predicted balance by +$17.41; y-intercept (<i>a</i> = 475.73) is predicted balance when <i>x</i> = 0."
+            },
+            {
+                eqText: "<i>ŷ</i> = 250.00 + 45.00<i>x</i>",
+                contextText: "<strong><i>x</i></strong> = Training Sessions Attended, <strong><i>y</i></strong> = Monthly Sales ($)",
+                slopeQ: "1. How do we interpret the <span class='text-cyan-400'>Slope (<i>b</i> = 45.00)</span> in this context?",
+                slopeOpts: [
+                    { val: "correct", text: "Each additional training session attended increases predicted monthly sales by $45.00 on average." },
+                    { val: "wrong1", text: "Each $45 increase in monthly sales requires 1 fewer training session." },
+                    { val: "wrong2", text: "Predicted sales equal $45.00 when 0 training sessions are attended." }
+                ],
+                intQ: "2. How do we interpret the <span class='text-indigo-400'>Y-Intercept (<i>a</i> = 250.00)</span> in this context?",
+                intOpts: [
+                    { val: "wrong1", text: "Monthly sales grow by $250.00 per session." },
+                    { val: "correct", text: "A rep who attends 0 training sessions (<i>x</i> = 0) has a baseline predicted monthly sales of $250.00." },
+                    { val: "wrong2", text: "The correlation coefficient <i>r</i> equals 250.00." }
+                ],
+                explanation: "Slope (<i>b</i> = 45.00) is the gain in predicted sales per extra session; y-intercept (<i>a</i> = 250.00) is predicted sales at 0 sessions."
+            },
+            {
+                eqText: "<i>ŷ</i> = 80.00 − 6.50<i>x</i>",
+                contextText: "<strong><i>x</i></strong> = Indoor Temperature (°C above 20°C), <strong><i>y</i></strong> = Focus Rating (0–100)",
+                slopeQ: "1. How do we interpret the <span class='text-cyan-400'>Slope (<i>b</i> = −6.50)</span> in this context?",
+                slopeOpts: [
+                    { val: "wrong1", text: "Focus rating increases by 6.50 points for each degree rise." },
+                    { val: "correct", text: "For each 1°C increase in <i>x</i>, the predicted focus rating decreases by 6.50 points on average." },
+                    { val: "wrong2", text: "A focus rating of 0 occurs at −6.50°C." }
+                ],
+                intQ: "2. How do we interpret the <span class='text-indigo-400'>Y-Intercept (<i>a</i> = 80.00)</span> in this context?",
+                intOpts: [
+                    { val: "wrong1", text: "Focus drops by 80.00 points per degree." },
+                    { val: "wrong2", text: "80.00% of focus variation is explained by temperature." },
+                    { val: "correct", text: "When <i>x</i> = 0, the predicted baseline focus rating is 80.00." }
+                ],
+                explanation: "Negative slope (<i>b</i> = −6.50) shows a drop of 6.50 points per unit increase in <i>x</i>; y-intercept (<i>a</i> = 80.00) is predicted focus at <i>x</i> = 0."
+            }
+        ];
+
+        const correlationScenarios = [
+            {
+                rVal: "0.7562",
+                markerPct: 87.8,
+                desc: "Correlation between Credit Limit (<i>X</i>) and Credit Card Balance (<i>Y</i>)",
+                question: "Which statement best interprets <i>r</i> = 0.7562?",
+                options: [
+                    "There is a <strong>strong positive linear relationship</strong> between <i>X</i> and <i>Y</i>; as <i>X</i> increases, <i>Y</i> tends to increase.",
+                    "There is a <strong>strong negative linear relationship</strong>; higher <i>X</i> causes lower <i>Y</i>.",
+                    "75.62% of the variation in <i>Y</i> is explained by <i>X</i>.",
+                    "There is virtually no linear relationship because <i>r</i> is not equal to 1.00."
+                ],
+                correctIndex: 0,
+                explanation: "<i>r</i> = +0.7562 is positive and close to +1, indicating a strong positive linear relationship."
+            },
+            {
+                rVal: "−0.8840",
+                markerPct: 5.8,
+                desc: "Correlation between Vehicle Age (<i>X</i>) and Resale Value (<i>Y</i>)",
+                question: "Which statement best interprets <i>r</i> = −0.8840?",
+                options: [
+                    "There is a <strong>strong positive linear relationship</strong> between age and resale value.",
+                    "There is a <strong>strong negative linear relationship</strong>; older vehicles tend to have lower resale values.",
+                    "88.40% of resale value variation is unexplained.",
+                    "There is a weak negative relationship close to zero."
+                ],
+                correctIndex: 1,
+                explanation: "<i>r</i> = −0.8840 is negative and close to −1, showing a strong negative linear relationship."
+            },
+            {
+                rVal: "0.0820",
+                markerPct: 54.1,
+                desc: "Correlation between Shoe Size (<i>X</i>) and Monthly Savings (<i>Y</i>)",
+                question: "Which statement best interprets <i>r</i> = 0.0820?",
+                options: [
+                    "There is a <strong>very weak / virtually no linear relationship</strong> between <i>X</i> and <i>Y</i>.",
+                    "There is a <strong>strong positive linear relationship</strong>.",
+                    "8.20% of savings is caused by shoe size.",
+                    "There is a <strong>strong negative linear relationship</strong>."
+                ],
+                correctIndex: 0,
+                explanation: "<i>r</i> = 0.0820 is very close to 0, indicating negligible or no linear correlation."
+            }
+        ];
+
+        const determinationScenarios = [
+            {
+                r2Label: "<i>r</i>² = 0.5719 (57.19%)",
+                subText: "Notice: (0.7562)² = 0.5719",
+                explainedPct: 57.19,
+                unexplainedPct: 42.81,
+                question: "Select the accurate statistical interpretation of <i>r</i>² = 0.5719:",
+                options: [
+                    "57.19% of customers have a Credit Card Balance higher than $475.73.",
+                    "Approximately <strong>57.19% of the total variation in <i>Y</i></strong> is explained by the linear relationship with <strong><i>X</i></strong>, leaving 42.81% unexplained.",
+                    "The slope of the regression line increases by 57.19% for every extra observation."
+                ],
+                correctIndex: 1,
+                explanation: "<i>r</i>² = 0.5719 means 57.19% of the variation in <i>Y</i> is explained by <i>X</i>, and 42.81% is unexplained."
+            },
+            {
+                r2Label: "<i>r</i>² = 0.8100 (81.00%)",
+                subText: "Notice: (−0.90)² = 0.8100",
+                explainedPct: 81.00,
+                unexplainedPct: 19.00,
+                question: "Select the accurate statistical interpretation of <i>r</i>² = 0.8100:",
+                options: [
+                    "<strong>81.00% of the variation in <i>Y</i></strong> is explained by the regression model with <strong><i>X</i></strong>, while 19.00% is due to other factors.",
+                    "81.00% of all observations fall directly on the <i>X</i>-axis.",
+                    "The y-intercept is equal to 0.8100."
+                ],
+                correctIndex: 0,
+                explanation: "<i>r</i>² = 0.8100 shows 81.00% of variation in <i>Y</i> is explained by <i>X</i>, with 19.00% unexplained."
+            },
+            {
+                r2Label: "<i>r</i>² = 0.2500 (25.00%)",
+                subText: "Notice: (0.50)² = 0.2500",
+                explainedPct: 25.00,
+                unexplainedPct: 75.00,
+                question: "Select the accurate statistical interpretation of <i>r</i>² = 0.2500:",
+                options: [
+                    "The correlation coefficient <i>r</i> must be negative.",
+                    "The slope equals 0.2500 for every unit change in <i>Y</i>.",
+                    "<strong>25.00% of the variation in <i>Y</i></strong> is explained by <strong><i>X</i></strong>, and 75.00% of the variation remains unexplained."
+                ],
+                correctIndex: 2,
+                explanation: "<i>r</i>² = 0.2500 means 25.00% of variation in <i>Y</i> is explained by <i>X</i>, while 75.00% is unexplained."
+            }
+        ];
+
+        const excelScenarios = [
+            {
+                title: "Excel Output 1: Credit Limit ($000)",
+                varName: "Credit Limit ($000)",
+                multipleR: "0.756211151",
+                rSquare: "0.571855305",
+                adjR2: "0.518337218",
+                stdErr: "144.7103736",
+                obs: "10",
+                intCoeff: "475.7340195",
+                intSe: "84.77291675",
+                intT: "5.61186329",
+                intP: "0.00050324",
+                slopeCoeff: "17.40790899",
+                slopeSe: "5.325419457",
+                slopeT: "3.2688334",
+                slopeP: "0.01137603",
+                targets: { r: 0.756211151, r2: 0.571855305, a: 475.7340195, b: 17.40790899 }
+            },
+            {
+                title: "Excel Output 2: Marketing Spend ($000)",
+                varName: "Marketing Spend ($000)",
+                multipleR: "0.842150920",
+                rSquare: "0.709218170",
+                adjR2: "0.672870441",
+                stdErr: "92.4150210",
+                obs: "10",
+                intCoeff: "310.2500000",
+                intSe: "41.12005000",
+                intT: "7.54500000",
+                intP: "0.00006420",
+                slopeCoeff: "24.85000000",
+                slopeSe: "5.580120000",
+                slopeT: "4.45330920",
+                slopeP: "0.00214510",
+                targets: { r: 0.842150920, r2: 0.709218170, a: 310.25, b: 24.85 }
+            },
+            {
+                title: "Excel Output 3: Delivery Distance (km)",
+                varName: "Delivery Distance (km)",
+                multipleR: "0.912400510",
+                rSquare: "0.832474690",
+                adjR2: "0.811534026",
+                stdErr: "6.1842105",
+                obs: "10",
+                intCoeff: "14.60000000",
+                intSe: "3.104500000",
+                intT: "4.70285070",
+                intP: "0.00153210",
+                slopeCoeff: "2.35000000",
+                slopeSe: "0.371200000",
+                slopeT: "6.33081896",
+                slopeP: "0.00022840",
+                targets: { r: 0.912400510, r2: 0.832474690, a: 14.60, b: 2.35 }
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * NAVIGATION & UI HELPERS
+         * ============================================================================
+         */
+        function updateHUD() {
+            const subIdx = gameState.subQuestionIndex[gameState.currentStage] + 1;
+            document.getElementById('hud-stage').textContent = `${gameState.currentStage + 1}/8 (Q${subIdx}/3)`;
+            document.getElementById('hud-streak').textContent = `${gameState.streak}🔥`;
+            document.getElementById('hud-score').textContent = gameState.score;
+            const pct = ((gameState.currentStage + 1) / 8) * 100;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+        }
+
+        function clearAllAnswerBoxes() {
+            const inputs = document.querySelectorAll('#stage-content input, #stage-content select');
+            inputs.forEach(el => {
+                if (el.type === 'radio' || el.type === 'checkbox') {
+                    el.checked = false;
+                } else {
+                    el.value = '';
+                }
+            });
+            gameState.pendingVisualChoice = null;
+            gameState.pendingCorrChoice = null;
+            gameState.pendingDetChoice = null;
+        }
+
+        function setNextAction(actionFn) {
+            gameState.questionGraded = true;
+            gameState.pendingNextAction = actionFn;
+            const submitBtn = document.getElementById('btn-submit-check');
+            if (submitBtn) submitBtn.disabled = true;
+            const nextBtn = document.getElementById('btn-next-question');
+            if (nextBtn) nextBtn.classList.remove('hidden');
+        }
+
+        function hideNextAction() {
+            gameState.questionGraded = false;
+            gameState.pendingNextAction = null;
+            const nextBtn = document.getElementById('btn-next-question');
+            if (nextBtn) nextBtn.classList.add('hidden');
+        }
+
+        function proceedAfterFeedback() {
+            if (!gameState.questionGraded || typeof gameState.pendingNextAction !== 'function') return;
+            playSound('click');
+            const action = gameState.pendingNextAction;
+            hideNextAction();
+            hideFeedback();
+            action();
+        }
+
+        function recordCorrectAnswer(basePoints, title, message, forceAdvanceToNextStage = false) {
+            gameState.streak += 1;
+            gameState.correctCount += 1;
+            const bonus = (gameState.streak - 1) * 25;
+            gameState.score += basePoints + bonus;
+            const stageIdx = gameState.currentStage;
+            const subIdx = gameState.subQuestionIndex[stageIdx];
+            gameState.stageResults[stageIdx][subIdx] = 'correct';
+            clearAllAnswerBoxes();
+            updateHUD();
+            playSound('correct');
+
+            if (subIdx < 2 && !forceAdvanceToNextStage) {
+                showFeedback(true, `${title} — Marked Correct`, message);
+                setNextAction(() => {
+                    gameState.subQuestionIndex[stageIdx] = subIdx + 1;
+                    gameState.plottedPoints = [];
+                    gameState.excelQuestionDone = false;
+                    updateHUD();
+                    renderCurrentStageBody();
+                });
+            } else {
+                gameState.subQuestionIndex[stageIdx] = 2;
+                gameState.completed[stageIdx] = true;
+                updateHUD();
+                showFeedback(true, `${title} — Category Complete!`, message);
+                setNextAction(() => {
+                    if (stageIdx < 7) {
+                        loadStage(stageIdx + 1);
+                    } else {
+                        showVictoryScreen();
+                    }
+                });
+            }
+        }
+
+        function recordWrongAndAdvance(title, message) {
+            gameState.wrongCount += 1;
+            gameState.streak = 0;
+            const stageIdx = gameState.currentStage;
+            const subIdx = gameState.subQuestionIndex[stageIdx];
+            gameState.stageResults[stageIdx][subIdx] = 'wrong';
+            clearAllAnswerBoxes();
+            updateHUD();
+            playSound('wrong');
+
+            if (subIdx < 2) {
+                showFeedback(
+                    false,
+                    `Wrong Answer Recorded (Total Wrong: ${gameState.wrongCount}) — Marked Incorrect`,
+                    `${title}: ${message}`
+                );
+                setNextAction(() => {
+                    gameState.subQuestionIndex[stageIdx] = subIdx + 1;
+                    gameState.plottedPoints = [];
+                    gameState.excelQuestionDone = false;
+                    updateHUD();
+                    renderCurrentStageBody();
+                });
+            } else {
+                gameState.completed[stageIdx] = true;
+                updateHUD();
+                showFeedback(
+                    false,
+                    `Wrong Answer Recorded (Total Wrong: ${gameState.wrongCount}) — Marked Incorrect`,
+                    `${title}: ${message}`
+                );
+                setNextAction(() => {
+                    if (stageIdx < 7) {
+                        loadStage(stageIdx + 1);
+                    } else {
+                        showVictoryScreen();
+                    }
+                });
+            }
+        }
+
+        function showFeedback(isSuccess, title, message) {
+            const box = document.getElementById('feedback-box');
+            const icon = document.getElementById('feedback-icon');
+            const titleEl = document.getElementById('feedback-title');
+            const textEl = document.getElementById('feedback-text');
+
+            box.classList.remove('hidden', 'bg-emerald-950/60', 'border-emerald-500/50', 'text-emerald-200', 'bg-rose-950/60', 'border-rose-500/50', 'text-rose-200');
+            
+            if (isSuccess) {
+                box.classList.add('bg-emerald-950/60', 'border-emerald-500/50', 'text-emerald-200');
+                icon.textContent = '✅';
+                titleEl.textContent = title;
+                titleEl.className = 'font-bold text-base text-emerald-300';
+            } else {
+                box.classList.add('bg-rose-950/60', 'border-rose-500/50', 'text-rose-200');
+                icon.textContent = '❌';
+                titleEl.textContent = title;
+                titleEl.className = 'font-bold text-base text-rose-300';
+            }
+            textEl.innerHTML = message;
+        }
+
+        function hideFeedback() {
+            document.getElementById('feedback-box').classList.add('hidden');
+        }
+
+        function startGame() {
+            playSound('click');
+            generateAttemptQuestions();
+            document.getElementById('screen-intro').classList.add('hidden');
+            document.getElementById('screen-victory').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            loadStage(0);
+        }
+
+        function restartGame() {
+            gameState.currentStage = 0;
+            gameState.score = 0;
+            gameState.streak = 0;
+            gameState.wrongCount = 0;
+            gameState.correctCount = 0;
+            gameState.completed.fill(false);
+            gameState.subQuestionIndex.fill(0);
+            gameState.stageResults = Array.from({ length: 8 }, () => []);
+            gameState.plottedPoints = [];
+            gameState.excelQuestionDone = false;
+            startGame();
+        }
+
+        function showVictoryScreen() {
+            playSound('victory');
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-victory').classList.remove('hidden');
+            document.getElementById('final-score').textContent = gameState.score;
+            document.getElementById('final-wrong').textContent = gameState.wrongCount;
+            document.getElementById('final-correct').textContent = `${gameState.correctCount} / 24`;
+            const count = gameState.completed.filter(Boolean).length;
+            document.getElementById('final-mastered').textContent = `${count} / 8`;
+        }
+
+        function openStageSelector() {
+            playSound('click');
+            const grid = document.getElementById('stage-grid');
+            grid.innerHTML = stagesMeta.map((st, idx) => {
+                const isLockedBack = idx < gameState.currentStage;
+                return `
+                <button onclick="selectStageFromModal(${idx})" ${isLockedBack ? 'disabled' : ''} class="text-left p-4 rounded-2xl border transition flex items-start justify-between gap-3 ${
+                    isLockedBack
+                    ? 'bg-slate-900/50 border-slate-800 opacity-50 cursor-not-allowed'
+                    : gameState.completed[idx] 
+                    ? 'bg-emerald-950/30 border-emerald-500/40 hover:bg-emerald-900/40' 
+                    : 'bg-slate-800/80 border-slate-700 hover:bg-slate-700/80'
+                }">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider ${gameState.completed[idx] ? 'text-emerald-400' : 'text-cyan-400'}">${st.code}</span>
+                        <h4 class="font-bold text-white text-sm mt-0.5">${st.title}</h4>
+                        <p class="text-xs text-slate-400 mt-1">${st.shortDesc}</p>
+                    </div>
+                    <span class="text-lg">${isLockedBack ? '🔒' : gameState.completed[idx] ? '✅' : '🎯'}</span>
+                </button>
+            `;
+            }).join('');
+            document.getElementById('modal-stages').classList.remove('hidden');
+        }
+
+        function closeStageSelector() {
+            document.getElementById('modal-stages').classList.add('hidden');
+        }
+
+        function selectStageFromModal(idx) {
+            if (idx < gameState.currentStage) return;
+            closeStageSelector();
+            document.getElementById('screen-intro').classList.add('hidden');
+            document.getElementById('screen-victory').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            loadStage(idx);
+        }
+
+        /**
+         * ============================================================================
+         * STAGE RENDERERS (a through h, 3 questions each)
+         * ============================================================================
+         */
+        function loadStage(index) {
+            gameState.currentStage = index;
+            gameState.plottedPoints = [];
+            gameState.excelQuestionDone = false;
+            updateHUD();
+            hideFeedback();
+
+            const meta = stagesMeta[index];
+            document.getElementById('stage-badge').textContent = meta.code;
+            document.getElementById('stage-title').innerHTML = meta.title;
+
+            renderCurrentStageBody();
+        }
+
+        function renderCurrentStageBody() {
+            const index = gameState.currentStage;
+            hideNextAction();
+            updateHUD();
+            const container = document.getElementById('stage-content');
+            container.innerHTML = '';
+
+            switch (index) {
+                case 0: renderStageA(container); break;
+                case 1: renderStageB(container); break;
+                case 2: renderStageC(container); break;
+                case 3: renderStageD(container); break;
+                case 4: renderStageE(container); break;
+                case 5: renderStageF(container); break;
+                case 6: renderStageG(container); break;
+                case 7: renderStageH(container); break;
+            }
+        }
+
+        /**
+         * ----------------------------------------------------------------------------
+         * STAGE (a): Scatter Diagram Interactive Plotter (3 Datasets)
+         * ----------------------------------------------------------------------------
+         */
+        function renderStageA(container) {
+            const qIdx = gameState.subQuestionIndex[0];
+            const ds = getStageQuestions(0)[qIdx];
+
+            container.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                        <strong>Question ${qIdx + 1} of 3 (${ds.label}):</strong> Tap or click on the scatter diagram canvas below to plot all <span class="text-cyan-400 font-bold">5 data points</span>, then click <strong>Submit and Check</strong>!
+                    </p>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-cyan-400 mono shrink-0">Q${qIdx + 1}/3</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div class="md:col-span-5 bg-slate-800/80 border border-slate-700 rounded-2xl p-4">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Data Observations</h3>
+                        <table class="w-full text-sm text-left">
+                            <thead>
+                                <tr class="border-b border-slate-700 text-slate-400">
+                                    <th class="py-2">${ds.xLabel}</th>
+                                    <th class="py-2">${ds.yLabel}</th>
+                                    <th class="py-2 text-right">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stage-a-tbody" class="divide-y divide-slate-700/60 mono"></tbody>
+                        </table>
+                        <div class="mt-4 flex justify-between items-center">
+                            <span id="plot-counter" class="text-xs font-semibold text-cyan-400">Plotted: 0 / 5</span>
+                            <button onclick="resetStageA()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-slate-200">
+                                Clear Grid
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-7 bg-slate-950 border border-slate-700 rounded-2xl p-3 flex flex-col items-center">
+                        <div class="w-full aspect-[4/3] relative">
+                            <canvas id="canvas-scatter-a" class="w-full h-full rounded-xl cursor-crosshair"></canvas>
+                        </div>
+                        <span class="text-xs text-slate-400 mt-2">Click or tap intersections on the grid to plot points</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-center pt-2">
+                    <button id="btn-submit-check" onclick="checkStageA()" class="btn-game px-8 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white font-bold text-sm">
+                        Submit and Check ✓
+                    </button>
+                </div>
+            `;
+
+            updateStageATable();
+            setTimeout(() => initCanvasA(), 20);
+        }
+
+        function updateStageATable() {
+            const ds = getStageQuestions(0)[gameState.subQuestionIndex[0]];
+            const tbody = document.getElementById('stage-a-tbody');
+            if (!tbody) return;
+            tbody.innerHTML = ds.points.map(pt => {
+                const isPlotted = gameState.plottedPoints.some(p => p.x === pt.x && p.y === pt.y);
+                return `
+                    <tr class="${isPlotted ? 'text-emerald-400 bg-emerald-950/20' : 'text-slate-200'}">
+                        <td class="py-2 font-semibold">${pt.x} ${ds.xUnit}</td>
+                        <td class="py-2 font-semibold">${pt.y}${ds.yUnit}</td>
+                        <td class="py-2 text-right">${isPlotted ? '✅ Plotted' : '⏳ Pending'}</td>
+                    </tr>
+                `;
+            }).join('');
+            const counter = document.getElementById('plot-counter');
+            if (counter) counter.textContent = `Plotted: ${gameState.plottedPoints.length} / 5`;
+        }
+
+        function resetStageA() {
+            playSound('click');
+            gameState.plottedPoints = [];
+            updateStageATable();
+            drawCanvasA();
+        }
+
+        let canvasAMetrics = null;
+
+        function initCanvasA() {
+            const canvas = document.getElementById('canvas-scatter-a');
+            if (!canvas) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            canvasAMetrics = { width: rect.width, height: rect.height };
+            drawCanvasA();
+
+            canvas.onclick = (e) => handleCanvasAClick(e.clientX, e.clientY, canvas);
+            canvas.ontouchstart = (e) => {
+                e.preventDefault();
+                if (e.touches.length > 0) {
+                    handleCanvasAClick(e.touches[0].clientX, e.touches[0].clientY, canvas);
+                }
+            };
+        }
+
+        function handleCanvasAClick(clientX, clientY, canvas) {
+            if (gameState.questionGraded || gameState.plottedPoints.length >= 5) return;
+            const ds = getStageQuestions(0)[gameState.subQuestionIndex[0]];
+            const rect = canvas.getBoundingClientRect();
+            const clickX = clientX - rect.left;
+            const clickY = clientY - rect.top;
+
+            const padL = 48, padR = 20, padT = 20, padB = 42;
+            const plotW = rect.width - padL - padR;
+            const plotH = rect.height - padT - padB;
+
+            const xSpan = ds.xMax - ds.xMin;
+            const ySpan = ds.yMax - ds.yMin;
+
+            const rawX = ds.xMin + ((clickX - padL) / plotW) * xSpan;
+            const rawY = ds.yMin + ((plotH - (clickY - padT)) / plotH) * ySpan;
+
+            const snapX = Math.round(rawX / ds.xStep) * ds.xStep;
+            const snapY = Math.round(rawY / ds.yStep) * ds.yStep;
+
+            const already = gameState.plottedPoints.some(pt => pt.x === snapX && pt.y === snapY);
+            if (!already) {
+                playSound('plot');
+                gameState.plottedPoints.push({ x: snapX, y: snapY });
+                updateStageATable();
+                drawCanvasA();
+            }
+        }
+
+        function checkStageA() {
+            if (gameState.questionGraded) return;
+            const ds = getStageQuestions(0)[gameState.subQuestionIndex[0]];
+            if (gameState.plottedPoints.length < 5) {
+                showFeedback(false, "Incomplete Scatter Plot", `Please plot all 5 observations before clicking Submit and Check (currently ${gameState.plottedPoints.length} / 5).`);
+                return;
+            }
+            const allMatch = ds.points.every(targetPt =>
+                gameState.plottedPoints.some(p => p.x === targetPt.x && p.y === targetPt.y)
+            );
+            if (allMatch) {
+                recordCorrectAnswer(
+                    150,
+                    "Scatter Diagram Complete!",
+                    "All 5 paired (<i>X</i>, <i>Y</i>) observations plotted accurately along the trendline."
+                );
+            } else {
+                recordWrongAndAdvance(
+                    "Incorrect Coordinates Plotted",
+                    `One or more plotted points did not match the observations in ${ds.label}.`
+                );
+            }
+        }
+
+        function drawCanvasA(wrongPixel = null) {
+            const canvas = document.getElementById('canvas-scatter-a');
+            if (!canvas || !canvasAMetrics) return;
+            const ds = getStageQuestions(0)[gameState.subQuestionIndex[0]];
+            const ctx = canvas.getContext('2d');
+            const { width, height } = canvasAMetrics;
+
+            ctx.clearRect(0, 0, width, height);
+
+            const padL = 48, padR = 20, padT = 20, padB = 42;
+            const plotW = width - padL - padR;
+            const plotH = height - padT - padB;
+
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            ctx.font = '11px JetBrains Mono, monospace';
+            ctx.fillStyle = '#94a3b8';
+
+            for (let xVal = ds.xMin; xVal <= ds.xMax; xVal += ds.xStep) {
+                const px = padL + ((xVal - ds.xMin) / (ds.xMax - ds.xMin)) * plotW;
+                ctx.beginPath();
+                ctx.moveTo(px, padT);
+                ctx.lineTo(px, padT + plotH);
+                ctx.stroke();
+                ctx.textAlign = 'center';
+                ctx.fillText(xVal, px, padT + plotH + 16);
+            }
+
+            for (let yVal = ds.yMin; yVal <= ds.yMax; yVal += ds.yStep) {
+                const py = padT + plotH - ((yVal - ds.yMin) / (ds.yMax - ds.yMin)) * plotH;
+                ctx.beginPath();
+                ctx.moveTo(padL, py);
+                ctx.lineTo(padL + plotW, py);
+                ctx.stroke();
+                ctx.textAlign = 'right';
+                ctx.fillText(yVal, padL - 8, py + 4);
+            }
+
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padL, padT);
+            ctx.lineTo(padL, padT + plotH);
+            ctx.lineTo(padL + plotW, padT + plotH);
+            ctx.stroke();
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(ds.xLabel, padL + plotW / 2, height - 6);
+
+            ctx.save();
+            ctx.translate(14, padT + plotH / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText(ds.yLabel, 0, 0);
+            ctx.restore();
+
+            if (gameState.plottedPoints.length === 5) {
+                ctx.strokeStyle = 'rgba(16, 185, 129, 0.7)';
+                ctx.setLineDash([6, 4]);
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                const x1 = padL + ((ds.trend.x1 - ds.xMin) / (ds.xMax - ds.xMin)) * plotW;
+                const y1 = padT + plotH - ((ds.trend.y1 - ds.yMin) / (ds.yMax - ds.yMin)) * plotH;
+                const x2 = padL + ((ds.trend.x2 - ds.xMin) / (ds.xMax - ds.xMin)) * plotW;
+                const y2 = padT + plotH - ((ds.trend.y2 - ds.yMin) / (ds.yMax - ds.yMin)) * plotH;
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            gameState.plottedPoints.forEach(pt => {
+                const px = padL + ((pt.x - ds.xMin) / (ds.xMax - ds.xMin)) * plotW;
+                const py = padT + plotH - ((pt.y - ds.yMin) / (ds.yMax - ds.yMin)) * plotH;
+
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+                ctx.beginPath();
+                ctx.arc(px, py, 11, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            });
+
+            if (wrongPixel) {
+                ctx.strokeStyle = '#f43f5e';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(wrongPixel.x - 6, wrongPixel.y - 6);
+                ctx.lineTo(wrongPixel.x + 6, wrongPixel.y + 6);
+                ctx.moveTo(wrongPixel.x + 6, wrongPixel.y - 6);
+                ctx.lineTo(wrongPixel.x - 6, wrongPixel.y + 6);
+                ctx.stroke();
+            }
+        }
+
+        /**
+         * ----------------------------------------------------------------------------
+         * STAGE (b): Judge Type of Relationship by Eye (3 Questions)
+         * ----------------------------------------------------------------------------
+         */
+        function renderStageB(container) {
+            const qIdx = gameState.subQuestionIndex[1];
+            const sub = getStageQuestions(1)[qIdx];
+            container.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-slate-200 font-medium text-sm sm:text-base"><strong>Question ${qIdx + 1} of 3:</strong> ${sub.question}</p>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-cyan-400 mono shrink-0">
+                        Q${qIdx + 1}/3
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div class="md:col-span-6 bg-slate-950 border border-slate-700 rounded-2xl p-3">
+                        <div class="w-full aspect-[4/3]">
+                            <canvas id="canvas-visual-b" class="w-full h-full rounded-xl"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-6 space-y-3" id="visual-options">
+                        ${sub.options.map((opt, idx) => `
+                            <button id="vis-opt-${idx}" onclick="selectVisualOption(${idx})" class="btn-game w-full text-left p-4 rounded-2xl bg-slate-800 hover:bg-slate-750 border border-slate-700 hover:border-cyan-500/60 text-slate-200 font-semibold text-sm flex items-center gap-3">
+                                <span class="w-7 h-7 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center text-xs font-bold text-cyan-400">${String.fromCharCode(65 + idx)}</span>
+                                <span>${opt}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="flex justify-center pt-2">
+                    <button id="btn-submit-check" onclick="checkVisualAnswer()" class="btn-game px-8 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white font-bold text-sm">
+                        Submit and Check ✓
+                    </button>
+                </div>
+            `;
+
+            setTimeout(() => drawCanvasB(sub.points), 20);
+        }
+
+        function selectVisualOption(selectedIdx) {
+            if (gameState.questionGraded) return;
+            playSound('click');
+            gameState.pendingVisualChoice = selectedIdx;
+            const sub = getStageQuestions(1)[gameState.subQuestionIndex[1]];
+            sub.options.forEach((_, idx) => {
+                const btn = document.getElementById(`vis-opt-${idx}`);
+                if (!btn) return;
+                if (idx === selectedIdx) {
+                    btn.classList.remove('bg-slate-800', 'border-slate-700');
+                    btn.classList.add('bg-cyan-950/60', 'border-cyan-400');
+                } else {
+                    btn.classList.remove('bg-cyan-950/60', 'border-cyan-400');
+                    btn.classList.add('bg-slate-800', 'border-slate-700');
+                }
+            });
+        }
+
+        function drawCanvasB(points) {
+            const canvas = document.getElementById('canvas-visual-b');
+            if (!canvas) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const w = rect.width;
+            const h = rect.height;
+            const pad = 34;
+
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            for (let i = 1; i < 5; i++) {
+                const gx = pad + (i / 5) * (w - pad * 1.5);
+                const gy = pad * 0.5 + (i / 5) * (h - pad * 1.5);
+                ctx.beginPath();
+                ctx.moveTo(gx, pad * 0.5);
+                ctx.lineTo(gx, h - pad);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(pad, gy);
+                ctx.lineTo(w - pad * 0.5, gy);
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(pad, pad * 0.5);
+            ctx.lineTo(pad, h - pad);
+            ctx.lineTo(w - pad * 0.5, h - pad);
+            ctx.stroke();
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Predictor Variable (X)', pad + (w - pad * 1.5) / 2, h - 10);
+
+            ctx.save();
+            ctx.translate(13, pad * 0.5 + (h - pad * 1.5) / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('Response Variable (Y)', 0, 0);
+            ctx.restore();
+
+            points.forEach(([x, y]) => {
+                const px = pad + (x / 9.5) * (w - pad * 1.5);
+                const py = (h - pad) - (y / 105) * (h - pad * 1.5);
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.arc(px, py, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#fef3c7';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            });
+        }
+
+        function checkVisualAnswer() {
+            if (gameState.questionGraded) return;
+            const qIdx = gameState.subQuestionIndex[1];
+            const sub = getStageQuestions(1)[qIdx];
+            if (gameState.pendingVisualChoice === null || gameState.pendingVisualChoice === undefined) {
+                showFeedback(false, "No Option Selected", "Please select an option before clicking Submit and Check.");
+                return;
+            }
+            if (gameState.pendingVisualChoice === sub.correctIndex) {
+                recordCorrectAnswer(150, "Visual Judgment Correct!", sub.explanation);
+            } else {
+                recordWrongAndAdvance("Incorrect Visual Pattern", `${sub.explanation}`);
+            }
+        }
+
+        /**
+         * ----------------------------------------------------------------------------
+         * STAGE (c): Independent (X) & Dependent (Y) Variables (3 Questions)
+         * ----------------------------------------------------------------------------
+         */
+        function renderStageC(container) {
+            const qIdx = gameState.subQuestionIndex[2];
+            const sc = getStageQuestions(2)[qIdx];
+            container.innerHTML = `
+                <div class="bg-indigo-950/40 border border-indigo-500/30 rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">Question ${qIdx + 1} of 3 • Variable Identification</span>
+                        <span class="text-xs font-bold text-cyan-400 mono">Q${qIdx + 1}/3</span>
+                    </div>
+                    <p class="text-slate-200 text-sm sm:text-base leading-relaxed">${sc.context}</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-slate-800/80 border-2 border-dashed border-cyan-500/50 rounded-2xl p-5 flex flex-col justify-between">
+                        <div>
+                            <span class="px-2.5 py-1 rounded-md bg-cyan-500/20 text-cyan-300 text-xs font-bold uppercase"><i>X</i>-Axis • Predictor</span>
+                            <h4 class="text-lg font-bold text-white mt-2">${sc.xLabel}</h4>
+                            <p class="text-xs text-slate-400 mt-1">The explanatory input used to make predictions.</p>
+                        </div>
+                        <div class="mt-4">
+                            <select id="select-x" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-600 text-white font-semibold text-sm focus:border-cyan-400 outline-none">
+                                <option value=""></option>
+                                ${sc.options.map(o => `<option value="${o.value}">${o.label}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-800/80 border-2 border-dashed border-emerald-500/50 rounded-2xl p-5 flex flex-col justify-between">
+                        <div>
+                            <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 text-xs font-bold uppercase"><i>Y</i>-Axis • Response</span>
+                            <h4 class="text-lg font-bold text-white mt-2">${sc.yLabel}</h4>
+                            <p class="text-xs text-slate-400 mt-1">The outcome variable being predicted or explained.</p>
+                        </div>
+                        <div class="mt-4">
+                            <select id="select-y" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-600 text-white font-semibold text-sm focus:border-emerald-400 outline-none">
+                                <option value=""></option>
+                                ${sc.options.map(o => `<option value="${o.value}">${o.label}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-center pt-2">
+                    <button id="btn-submit-check" onclick="checkStageC()" class="btn-game px-8 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white font-bold text-sm">
+                        Submit and Check ✓
+                    </button>
+                </div>
+            `;
+        }
+
+        function checkStageC() {
+            if (gameState.questionGraded) return;
+            const qIdx = gameState.subQuestionIndex[2];
+            const sc = getStageQuestions(2)[qIdx];
+            const xVal = document.getElementById('select-x').value;
+            const yVal = document.getElementById('select-y').value;
+
+            if (!xVal || !yVal) {
+                showFeedback(false, "Incomplete Selection", "Please select a variable for both <i>X</i> (Independent) and <i>Y</i> (Dependent).", false);
+                return;
+            }
+
+            if (xVal === sc.correctX && yVal === sc.correctY) {
+                recordCorrectAnswer(125, "Variable Roles Verified!", sc.explanation);
+            } else {
+                recordWrongAndAdvance("Incorrect Variable Assignment", sc.explanation);
+            }
+        }
+
+        /**
+         * ----------------------------------------------------------------------------
+         * STAGE (d): Use the Regression Model for Prediction (3 Questions)
+         * ----------------------------------------------------------------------------
+         */
+        function renderStageD(container) {
+            const qIdx = gameState.subQuestionIndex[3];
+            const sc = getStageQuestions(3)[qIdx];
+            container.innerHTML = `
+                <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 text-center relative">
+                    <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-cyan-400 mono">Q${qIdx + 1}/3</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Estimated Regression Equation (Question ${qIdx + 1} of 3)</span>
+                    <div class="text-xl sm:text-2xl font-extrabold text-white mono mt-2 bg-slate-950 py-3 px-4 rounded-xl border border-slate-800 inline-block">
+                        ${sc.equationText}
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2">
+                        Where <span class="text-cyan-300 font-semibold">${sc.xDesc}</span> and <span class="text-emerald-300 font-semibold">${sc.yDesc}</span>
+                    </p>
+                </div>
+
+                <div class="bg-indigo-950/30 border border-indigo-500/30 rounded-2xl p-5">
+                    <h4 class="font-bold text-white text-base mb-2">Prediction Challenge:</h4>
+                    <p class="text-slate-300 text-sm sm:text-base mb-4">${sc.prompt}</p>
+
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 max-w-md">
+                        <div class="relative flex-1">
+                            ${sc.prefix ? `<span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">${sc.prefix}</span>` : ''}
+                            <input id="input-pred" type="number" step="0.01" class="w-full ${sc.prefix ? 'pl-8' : 'pl-4'} pr-4 py-3 rounded-xl bg-slate-950 border border-slate-600 text-white mono font-bold focus:border-cyan-400 outline-none">
+                        <button id="btn-submit-check" onclick="checkStageD()" class="btn-game px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white font-bold text-sm">
+                            Submit and Check
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkStageD() {
+            if (gameState.questionGraded) return;
+            const qIdx = gameState.subQuestionIndex[3];
+            const sc = getStageQuestions(3)[qIdx];
+            const rawStr = document.getElementById('input-pred').value;
+            const val = parseFloat(rawStr);
+
+            if (rawStr.trim() === '' || isNaN(val)) {
+                showFeedback(false, "Missing Value", "Please enter a numeric prediction before submitting.", false);
+                return;
+            }
+
+            if (Math.abs(val - sc.target) <= sc.tolerance) {
+                recordCorrectAnswer(150, "Accurate Prediction!", sc.explanation);
+            } else {
+                recordWrongAndAdvance("Prediction Off Target", `Expected ${sc.prefix}${sc.target.toFixed(2)}. ${sc.explanation}`);
+            }
+        }
+
+        /**
+         * ----------------------------------------------------------------------------
+         * STAGE (e): Interpret Slope and Y-Intercept in Context (3 Questions)
+         * ----------------------------------------------------------------------------
+         */
+        function renderStageE(container) {
+            const qIdx = gameState.subQuestionIndex[4];
+            const sc = getStageQuestions(4)[qIdx];
+            container.innerHTML = `
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 text-sm text-slate-300 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        Equation: <span class="mono font-bold text-cyan-300">${sc.eqText}</span> &nbsp;|&nbsp; ${sc.contextText}
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-cyan-400 mono">Q${qIdx + 1}/3</span>
+                </div>
+
+                <div class="space-y-5">
+                    <div class="bg-slate-800/50 border border-slate-700/80 rounded-2xl p-4">
+                        <h4 class="font-bold text-white text-sm sm:text-base mb-3">${sc.slopeQ}</h4>
+                        <div class="space-y-2">
+                            ${sc.slopeOpts.map(opt => `
+                                <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-900/80 border border-slate-700 hover:border-cyan-500/50 cursor-pointer">
+                                    <input type="radio" name="slope-opt" value="${opt.val}" class="mt-1 accent-cyan-400">
+                                    <span class="text-sm text-slate-200">${opt.text}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-800/50 border border-slate-700/80 rounded-2xl p-4">
+                        <h4 class="font-bold text-white text-sm sm:text-base mb-3">${sc.intQ}</h4>
+                        <div class="space-y-2">
+                            ${sc.intOpts.map(opt => `
+                                <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-900/80 border border-slate-700 hover:border-indigo-500/50 cursor-pointer">
+                                    <input type="radio" name="int-opt" value="${opt.val}" class="mt-1 accent-indigo-400">
+                                    <span class="text-sm text-slate-200">${opt.text}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-center">
+                    <button id="btn-submit-check" onclick="checkStageE()" class="btn-game px-8 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white font-bold text-sm">
+                        Submit and Check ✓
+                    </button>
+                </div>
+            `;
+        }
+
+        function checkStageE() {
+            if (gameState.questionGraded) return;
+            const qIdx = gameState.subQuestionIndex[4];
+            const sc = getStageQuestions(4)[qIdx];
+            const slopeChoice = document.querySelector('input[name="slope-opt"]:checked');
+            const intChoice = document.querySelector('input[name="int-opt"]:checked');
+
+            if (!slopeChoice || !intChoice) {
+                showFeedback(false, "Select Both Answers", "Please select an interpretation for both the Slope and the Y-Intercept.", false);
+                return;
+            }
+
+            if (slopeChoice.value === 'correct' && intChoice.value === 'correct') {
+                recordCorrectAnswer(150, "Contextual Mastery!", sc.explanation);
+            } else {
+                recordWrongAndAdvance("Interpretation Mismatch", sc.explanation);
+            }
+        }
+
+        /**
+         * ----------------------------------------------------------------------------
+         * STAGE (f): Correlation Coefficient (r) & Interpretation (3 Questions)
+         * ----------------------------------------------------------------------------
+         */
+        function renderStageF(container) {
+            const qIdx = gameState.subQuestionIndex[5];
+            const sc = getStageQuestions(5)[qIdx];
+            container.innerHTML = `
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 relative">
+                    <span class="absolute top-3 right-3 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-xs font-bold text-cyan-400 mono">Q${qIdx + 1}/3</span>
+                    <div>
+                        <span class="text-xs font-bold uppercase text-cyan-400">Regression Statistic (Question ${qIdx + 1} of 3)</span>
+                        <h3 class="text-2xl font-extrabold text-white mono mt-1"><i>r</i> = ${sc.rVal}</h3>
+                        <p class="text-xs text-slate-400 mt-1">${sc.desc}</p>
+                    </div>
+                    <div class="w-full sm:w-64">
+                        <div class="flex justify-between text-[10px] mono text-slate-400 mb-1">
+                            <span>−1.0</span>
+                            <span>0</span>
+                            <span>+1.0</span>
+                        </div>
+                        <div class="h-3 w-full rounded-full bg-gradient-to-r from-rose-500 via-slate-600 to-emerald-500 relative">
+                            <div class="w-4 h-4 rounded-full bg-white border-2 border-slate-900 shadow absolute top-1/2 -translate-y-1/2" style="left: ${sc.markerPct}%"></div>
+                        </div>
+                        <div class="text-right text-[11px] font-bold text-emerald-400 mt-1"><i>r</i> = ${sc.rVal}</div>
+                    </div>
+                </div>
+
+                <h4 class="font-bold text-white text-base">${sc.question}</h4>
+
+                <div class="grid grid-cols-1 gap-3">
+                    ${sc.options.map((opt, idx) => `
+                        <button id="corr-opt-${idx}" onclick="selectCorrOption(${idx})" class="btn-game text-left p-4 rounded-2xl bg-slate-800 hover:bg-slate-750 border border-slate-700 hover:border-cyan-500/60 text-sm text-slate-200">
+                            <strong class="text-cyan-400">${String.fromCharCode(65 + idx)}.</strong> ${opt}
+                        </button>
+                    `).join('')}
+                </div>
+
+                <div class="flex justify-center pt-2">
+                    <button id="btn-submit-check" onclick="checkStageF()" class="btn-game px-8 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white font-bold text-sm">
+                        Submit and Check ✓
+                    </button>
+                </div>
+            `;
+        }
+
+        function selectCorrOption(idx) {
+            if (gameState.questionGraded) return;
+            playSound('click');
+            gameState.pendingCorrChoice = idx;
+            const sc = getStageQuestions(5)[gameState.subQuestionIndex[5]];
+            sc.options.forEach((_, i) => {
+                const btn = document.getElementById(`corr-opt-${i}`);
+                if (!btn) return;
+                if (i === idx) {
+                    btn.classList.remove('bg-slate-800', 'border-slate-700');
+                    btn.classList.add('bg-cyan-950/60', 'border-cyan-400');
+                } else {
+                    btn.classList.remove('bg-cyan-950/60', 'border-cyan-400');
+                    btn.classList.add('bg-slate-800', 'border-slate-700');
+                }
+            });
+        }
+
+        function checkStageF() {
+            if (gameState.questionGraded) return;
+            const qIdx = gameState.subQuestionIndex[5];
+            const sc = getStageQuestions(5)[qIdx];
+            if (gameState.pendingCorrChoice === null || gameState.pendingCorrChoice === undefined) {
+                showFeedback(false, "No Option Selected", "Please select an interpretation before clicking Submit and Check.");
+                return;
+            }
+            if (gameState.pendingCorrChoice === sc.correctIndex) {
+                recordCorrectAnswer(125, "Correct Interpretation of <i>r</i>!", sc.explanation);
+            } else {
+                recordWrongAndAdvance("Incorrect Correlation Meaning", sc.explanation);
+            }
+        }
+
+        /**
+         * ----------------------------------------------------------------------------
+         * STAGE (g): Coefficient of Determination (r²) & Interpretation (3 Questions)
+         * ----------------------------------------------------------------------------
+         */
+        function renderStageG(container) {
+            const qIdx = gameState.subQuestionIndex[6];
+            const sc = getStageQuestions(6)[qIdx];
+            container.innerHTML = `
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center relative">
+                    <span class="absolute top-3 right-3 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-xs font-bold text-indigo-400 mono">Q${qIdx + 1}/3</span>
+                    <div>
+                        <span class="text-xs font-bold uppercase text-indigo-400">Coefficient of Determination (Question ${qIdx + 1} of 3)</span>
+                        <h3 class="text-2xl font-extrabold text-white mono mt-1">${sc.r2Label}</h3>
+                        <p class="text-xs text-slate-400 mt-1">${sc.subText}</p>
+                    </div>
+                    <div class="bg-slate-900 p-3.5 rounded-xl border border-slate-700">
+                        <div class="flex justify-between text-xs font-bold mb-1.5">
+                            <span class="text-emerald-400">Explained by <i>X</i>: ${sc.explainedPct.toFixed(2)}%</span>
+                            <span class="text-slate-400">Unexplained: ${sc.unexplainedPct.toFixed(2)}%</span>
+                        </div>
+                        <div class="w-full h-4 bg-slate-700 rounded-full overflow-hidden flex">
+                            <div class="bg-emerald-500 h-full" style="width: ${sc.explainedPct}%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <h4 class="font-bold text-white text-base">${sc.question}</h4>
+
+                <div class="grid grid-cols-1 gap-3">
+                    ${sc.options.map((opt, idx) => `
+                        <button id="det-opt-${idx}" onclick="selectDetOption(${idx})" class="btn-game text-left p-4 rounded-2xl bg-slate-800 hover:bg-slate-750 border border-slate-700 hover:border-indigo-500/60 text-sm text-slate-200">
+                            <strong class="text-indigo-400">${String.fromCharCode(65 + idx)}.</strong> ${opt}
+                        </button>
+                    `).join('')}
+                </div>
+
+                <div class="flex justify-center pt-2">
+                    <button id="btn-submit-check" onclick="checkStageG()" class="btn-game px-8 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white font-bold text-sm">
+                        Submit and Check ✓
+                    </button>
+                </div>
+            `;
+        }
+
+        function selectDetOption(idx) {
+            if (gameState.questionGraded) return;
+            playSound('click');
+            gameState.pendingDetChoice = idx;
+            const sc = getStageQuestions(6)[gameState.subQuestionIndex[6]];
+            sc.options.forEach((_, i) => {
+                const btn = document.getElementById(`det-opt-${i}`);
+                if (!btn) return;
+                if (i === idx) {
+                    btn.classList.remove('bg-slate-800', 'border-slate-700');
+                    btn.classList.add('bg-indigo-950/60', 'border-indigo-400');
+                } else {
+                    btn.classList.remove('bg-indigo-950/60', 'border-indigo-400');
+                    btn.classList.add('bg-slate-800', 'border-slate-700');
+                }
+            });
+        }
+
+        function checkStageG() {
+            if (gameState.questionGraded) return;
+            const qIdx = gameState.subQuestionIndex[6];
+            const sc = getStageQuestions(6)[qIdx];
+            if (gameState.pendingDetChoice === null || gameState.pendingDetChoice === undefined) {
+                showFeedback(false, "No Option Selected", "Please select an interpretation before clicking Submit and Check.");
+                return;
+            }
+            if (gameState.pendingDetChoice === sc.correctIndex) {
+                recordCorrectAnswer(125, "Spot On!", sc.explanation);
+            } else {
+                recordWrongAndAdvance("Incorrect <i>r</i>² Interpretation", sc.explanation);
+            }
+        }
+
+        /**
+         * ----------------------------------------------------------------------------
+         * STAGE (h): Excel Regression Output Decoder (3 Excel Tables)
+         * ----------------------------------------------------------------------------
+         */
+        function renderStageH(container) {
+            const qIdx = gameState.subQuestionIndex[7];
+            const ex = getStageQuestions(7)[qIdx];
+            container.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-slate-300 text-sm leading-relaxed">
+                        <strong>Question ${qIdx + 1} of 3 (${ex.title}):</strong> Extract <i>r</i>, <i>r</i>², y-intercept (<i>a</i>), and gradient (<i>b</i>) from the Excel Summary Output below.
+                    </p>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-emerald-400 mono shrink-0">Q${qIdx + 1}/3</span>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-600 shadow-lg">
+                    <table class="excel-grid w-full min-w-[540px]">
+                        <thead>
+                            <tr>
+                                <th class="excel-header-col"></th>
+                                <th class="excel-header-row">A</th>
+                                <th class="excel-header-row">B</th>
+                                <th class="excel-header-row">C</th>
+                                <th class="excel-header-row">D</th>
+                                <th class="excel-header-row">E</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="excel-header-col">1</td>
+                                <td>SUMMARY OUTPUT</td>
+                                <td class="excel-active-cell"></td>
+                                <td></td><td></td><td></td>
+                            </tr>
+                            <tr>
+                                <td class="excel-header-col">2</td>
+                                <td></td><td></td><td></td><td></td><td></td>
+                            </tr>
+                            <tr>
+                                <td class="excel-header-col">3</td>
+                                <td colspan="2" class="excel-top-border excel-bottom-border text-center italic font-bold">Regression Statistics</td>
+                                <td></td><td></td><td></td>
+                            </tr>
+                            <tr>
+                                <td class="excel-header-col">4</td>
+                                <td>Multiple R</td>
+                                <td class="text-right font-mono">${ex.multipleR}</td>
+                                <td></td><td></td><td></td>
+                            </tr>
+                            <tr>
+                                <td class="excel-header-col">5</td>
+                                <td>R Square</td>
+                                <td class="text-right font-mono">${ex.rSquare}</td>
+                                <td></td><td></td><td></td>
+                            </tr>
+                            <tr>
+                                <td class="excel-header-col">6</td>
+                                <td>Adjusted R Square</td>
+                                <td class="text-right font-mono">${ex.adjR2}</td>
+                                <td></td><td></td><td></td>
+                            </tr>
+                            <tr>
+                                <td class="excel-header-col">7</td>
+                                <td>Standard Error</td>
+                                <td class="text-right font-mono">${ex.stdErr}</td>
+                                <td></td><td></td><td></td>
+                            </tr>
+                            <tr>
+                                <td class="excel-header-col">8</td>
+                                <td class="excel-bottom-border">Observations</td>
+                                <td class="excel-bottom-border text-right font-mono">${ex.obs}</td>
+                                <td></td><td></td><td></td>
+                            </tr>
+                            <tr>
+                                <td class="excel-header-col">9</td>
+                                <td></td><td></td><td></td><td></td><td></td>
+                            </tr>
+                            <tr>
+                                <td class="excel-header-col">10</td>
+                                <td class="excel-top-border excel-bottom-border"></td>
+                                <td class="excel-top-border excel-bottom-border text-center italic font-bold">Coefficients</td>
+                                <td class="excel-top-border excel-bottom-border text-center italic font-bold">Standard Error</td>
+                                <td class="excel-top-border excel-bottom-border text-center italic font-bold">t Stat</td>
+                                <td class="excel-top-border excel-bottom-border text-center italic font-bold">P-value</td>
+                            </tr>
+                            <tr>
+                                <td class="excel-header-col">11</td>
+                                <td>Intercept</td>
+                                <td class="text-right font-mono">${ex.intCoeff}</td>
+                                <td class="text-right font-mono">${ex.intSe}</td>
+                                <td class="text-right font-mono">${ex.intT}</td>
+                                <td class="text-right font-mono">${ex.intP}</td>
+                            </tr>
+                            <tr>
+                                <td class="excel-header-col">12</td>
+                                <td class="excel-double-bottom">${ex.varName}</td>
+                                <td class="excel-double-bottom text-right font-mono">${ex.slopeCoeff}</td>
+                                <td class="excel-double-bottom text-right font-mono">${ex.slopeSe}</td>
+                                <td class="excel-double-bottom text-right font-mono">${ex.slopeT}</td>
+                                <td class="excel-double-bottom text-right font-mono">${ex.slopeP}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+                    <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3">
+                        <label class="block text-xs font-bold text-cyan-400 mb-1">Correlation Coeff (<i>r</i>)</label>
+                        <input id="ex-r" type="number" step="any" class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-600 text-white mono text-sm focus:border-cyan-400 outline-none">
+                    </div>
+                    <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3">
+                        <label class="block text-xs font-bold text-indigo-400 mb-1">Coeff. of Determ. (<i>r</i>²)</label>
+                        <input id="ex-r2" type="number" step="any" class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-600 text-white mono text-sm focus:border-indigo-400 outline-none">
+                    </div>
+                    <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3">
+                        <label class="block text-xs font-bold text-emerald-400 mb-1">Y-Intercept (<i>a</i>)</label>
+                        <input id="ex-a" type="number" step="any" class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-600 text-white mono text-sm focus:border-emerald-400 outline-none">
+                    </div>
+                    <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3">
+                        <label class="block text-xs font-bold text-amber-400 mb-1">Slope / Gradient (<i>b</i>)</label>
+                        <input id="ex-b" type="number" step="any" class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-600 text-white mono text-sm focus:border-amber-400 outline-none">
+                    </div>
+                </div>
+
+                <div class="flex justify-center pt-2">
+                    <button id="btn-submit-check" onclick="checkStageH()" class="btn-game px-8 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-sm">
+                        Submit and Check ✓
+                    </button>
+                </div>
+            `;
+        }
+
+        function checkStageH() {
+            if (gameState.questionGraded) return;
+            const qIdx = gameState.subQuestionIndex[7];
+            const ex = getStageQuestions(7)[qIdx];
+            const rVal = parseFloat(document.getElementById('ex-r').value);
+            const r2Val = parseFloat(document.getElementById('ex-r2').value);
+            const aVal = parseFloat(document.getElementById('ex-a').value);
+            const bVal = parseFloat(document.getElementById('ex-b').value);
+
+            if ([rVal, r2Val, aVal, bVal].some(isNaN)) {
+                showFeedback(false, "Missing Values", "Please fill in all four boxes (<i>r</i>, <i>r</i>², y-intercept, and gradient) from the Excel table.", false);
+                return;
+            }
+
+            const okR = Math.abs(rVal - ex.targets.r) <= 0.01;
+            const okR2 = Math.abs(r2Val - ex.targets.r2) <= 0.01;
+            const okA = Math.abs(aVal - ex.targets.a) <= 0.05;
+            const okB = Math.abs(bVal - ex.targets.b) <= 0.05;
+
+            if (okR && okR2 && okA && okB) {
+                recordCorrectAnswer(
+                    200,
+                    "Excel Output Verified!",
+                    `Extracted: <strong><i>r</i></strong> = ${ex.targets.r.toFixed(4)}, <strong><i>r</i>²</strong> = ${ex.targets.r2.toFixed(4)}, <strong><i>a</i></strong> = ${ex.targets.a.toFixed(2)}, <strong><i>b</i></strong> = ${ex.targets.b.toFixed(2)}.`
+                );
+            } else {
+                recordWrongAndAdvance(
+                    "Excel Extraction Mismatch",
+                    `Expected <i>r</i> = ${ex.targets.r.toFixed(4)}, <i>r</i>² = ${ex.targets.r2.toFixed(4)}, <i>a</i> = ${ex.targets.a.toFixed(2)}, <i>b</i> = ${ex.targets.b.toFixed(2)}.`
+                );
+            }
+        }
+
+        // Handle responsive canvas resize
+        window.addEventListener('resize', () => {
+            if (gameState.currentStage === 0 && !document.getElementById('screen-game').classList.contains('hidden')) {
+                initCanvasA();
+            } else if (gameState.currentStage === 1 && !document.getElementById('screen-game').classList.contains('hidden')) {
+                drawCanvasB(getStageQuestions(1)[gameState.subQuestionIndex[1]].points);
+            }
+        });
+    </script>
+</body>
+</html>
